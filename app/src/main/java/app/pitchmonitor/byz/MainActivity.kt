@@ -118,6 +118,39 @@ class MainActivity : ThemedActivity() {
      */
     private var demo = false
 
+    private var languageDialogShown = false
+
+    /** First start only: English or Greek, then the app continues in that language. */
+    private fun askLanguage() {
+        if (languageDialogShown) return
+        languageDialogShown = true
+        val p = palette
+        val kit = Kit(this, p)
+        val d = resources.displayMetrics.density
+        fun px(v: Float) = (v * d).toInt()
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(px(16f), px(4f), px(16f), px(8f)) }
+        lateinit var dlg: androidx.appcompat.app.AlertDialog
+        for ((code, title, sub) in listOf(Triple(Lang.EN, "English", "Continue in English"), Triple(Lang.EL, "Ελληνικά", "Συνέχεια στα ελληνικά"))) {
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(px(18f), px(14f), px(18f), px(14f))
+                background = android.graphics.drawable.RippleDrawable(
+                    android.content.res.ColorStateList.valueOf(Colors.alpha(p.onSurface, 0.12f)),
+                    p.rounded(p.surfaceContainer, 18f, d, stroke = p.outlineVariant), null)
+                addView(kit.titleText(title).apply { textSize = 18f })
+                addView(kit.bodyText(sub))
+                setOnClickListener {
+                    prefs.language = code
+                    dlg.dismiss()
+                    if (code != Lang.EN) recreate() else onResume()
+                }
+            }
+            box.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = px(10f) })
+        }
+        dlg = dialog().setTitle("Language · Γλώσσα").setView(box).setCancelable(false).show()
+        style(dlg)
+    }
+
     private fun debugExtras() {
         if (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE == 0) return
         // `--es theme light|dark|black|parchment|system`, `--es lang en|el`, `--ei accent 0..6`
@@ -162,6 +195,8 @@ class MainActivity : ThemedActivity() {
     override fun onResume() {
         super.onResume()
         applySettings()
+        // First start: choose the language before anything else (the microphone request waits).
+        if (!prefs.languageChosen) { askLanguage(); return }
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
             startInput()
         } else {

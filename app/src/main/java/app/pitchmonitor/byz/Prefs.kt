@@ -25,7 +25,7 @@ class Prefs(private val context: Context) {
     var autoScroll by b("auto_scroll", true)
     var scrollSpeed by i("scroll_speed", 1)         // 1..10
     var showHz by b("show_hz", false)
-    var showTuner by b("show_tuner", false)
+    var showTuner by b("show_tuner", true)
     var smoothing by i("smoothing", 3)              // 1..5
     var noteNames by i("note_names", 1)             // 0 C D E, 1 Do Re Mi, 2 ΝΗ ΠΑ ΒΟΥ
 
@@ -49,6 +49,9 @@ class Prefs(private val context: Context) {
     // Look
     var theme by s("theme", Palette.DARK)
     var language by s("language", Lang.EN)
+
+    /** False only on the very first start, before the language was chosen. */
+    val languageChosen: Boolean get() = sp.contains("language")
     var accent by i("accent", DEFAULT_ACCENT)
     var scaleColorsOpen by b("scale_colors_open", false)
     var chromaticColorsOpen by b("chromatic_colors_open", false)
@@ -210,7 +213,8 @@ class Prefs(private val context: Context) {
     }
 
     companion object {
-        const val DEFAULT_ACCENT = 0xFFD9AB3F.toInt()
+        /** Blue (the fifth app colour swatch). */
+        const val DEFAULT_ACCENT = 0xFF64A0FF.toInt()
 
         const val FILE = "byz_settings"
 

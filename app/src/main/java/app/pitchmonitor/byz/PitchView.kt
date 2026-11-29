@@ -5,7 +5,6 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
-import android.graphics.Typeface
 import android.os.SystemClock
 import android.util.AttributeSet
 import android.view.GestureDetector
@@ -63,46 +62,42 @@ class PitchView(context: Context, attrs: AttributeSet? = null) : View(context, a
     var centerCents = 0.0
     private var manualUntil = 0L
 
+    /** Space covered by floating controls (the dock); the voice is centred in what is left. */
+    var insetBottom = 0f
+
+    /** The tuner's reading of the latest frames (null while silent), for the tuner card. */
+    var reading: TunerReading? = null
+        private set
+
     // Blinking metronome
     private var lastBeat = -1L
     private var flashAt = 0L
 
     private val linePaint = Paint().apply { strokeWidth = dp }
     private val tracePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        strokeWidth = 1.2f * dp; strokeCap = Paint.Cap.ROUND; style = Paint.Style.STROKE
+        strokeWidth = 2.2f * dp; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND; style = Paint.Style.STROKE
     }
-    private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 13f * sp; textAlign = Paint.Align.RIGHT }
+    private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeCap = Paint.Cap.ROUND }
+    private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        textSize = 11.5f * sp; textAlign = Paint.Align.RIGHT; letterSpacing = 0.04f
+    }
+    private val labelBold = Fonts.ui(context, Fonts.BOLD)
+    private val labelNormal = Fonts.ui(context, Fonts.SEMIBOLD)
     private val moriaPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        textSize = 12f * sp; textAlign = Paint.Align.RIGHT
+        textSize = 10.5f * sp; textAlign = Paint.Align.RIGHT; typeface = Fonts.ui(context, Fonts.MEDIUM)
     }
-    private val axisPaint = Paint().apply { strokeWidth = 1.2f * dp }
-    private val tunerName = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        textSize = 26f * sp; textAlign = Paint.Align.CENTER
-    }
-    private val tunerTick = Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeWidth = 0.8f * dp }
-    private val tunerLabel = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        textSize = 12f * sp; textAlign = Paint.Align.CENTER
-    }
-    private val hzPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        textSize = 15f * sp; textAlign = Paint.Align.RIGHT
-    }
-    private val fillPaint = Paint()
+    private val axisPaint = Paint().apply { strokeWidth = 1f * dp }
+    private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val tracePath = Path()
     private var bg = 0
-    private var markerColor = 0
-    private val marker = Path()
 
 
     /** Applies a theme's graph colours. */
     fun setPalette(p: Palette) {
         bg = p.graphBg
         setBackgroundColor(bg)
-        axisPaint.color = p.axis
-        moriaPaint.color = p.moria
-        tunerName.color = p.tuner
-        tunerTick.color = p.tick
-        tunerLabel.color = p.tick
-        hzPaint.color = p.tick
-        markerColor = p.tuner
+        axisPaint.color = p.line
+        moriaPaint.color = p.muted
     }
 
     private val pxPerCent get() = 0.22f * dp * vZoom
@@ -121,7 +116,7 @@ class PitchView(context: Context, attrs: AttributeSet? = null) : View(context, a
     /** Frame index at the right edge. */
     private fun endFrame(): Double = playbackFrame ?: if (held) heldEnd else track.count - 1.0
 
-    private fun yOf(cents: Double): Float = (height / 2f - (cents - centerCents) * pxPerCent).toFloat()
+    private fun yOf(cents: Double): Float = ((height - insetBottom) / 2f - (cents - centerCents) * pxPerCent).toFloat()
 
     /** Average of the latest voiced readings, for the tuner (NaN when silent). */
     private fun tunerPitch(end: Long, smoothing: Int): Double {
@@ -165,14 +160,14 @@ class PitchView(context: Context, attrs: AttributeSet? = null) : View(context, a
             if (!v.isNaN()) centerCents += (v - centerCents) * 0.012 * st.scrollSpeed
         }
 
-        val low = centerCents - (h / 2 + 40 * dp) / pxPerCent
+        val low = centerCents - (h / 2 + insetBottom + 40 * dp) / pxPerCent
         val high = centerCents + (h / 2 + 40 * dp) / pxPerCent
         val lines = g.lines(low, high)
 
         // Label column.
-        labelPaint.typeface = if (g.monoLabels) Typeface.MONOSPACE else Typeface.DEFAULT
-        var labelCol = 26f * dp
-        for (l in lines) l.label?.let { labelCol = max(labelCol, labelPaint.measureText(it) + 10 * dp) }
+        labelPaint.typeface = labelBold
+        var labelCol = 30f * dp
+        for (l in lines) l.label?.let { labelCol = max(labelCol, labelPaint.measureText(it) + 14 * dp) }
 
         // Metronome flash.
         val framesPerBeat = FRAMES_PER_SECOND * 60.0 / st.bpm.coerceAtLeast(1)
@@ -194,19 +189,26 @@ class PitchView(context: Context, attrs: AttributeSet? = null) : View(context, a
         for (l in lines) {
             if (l.color == 0) continue
             val y = yOf(l.cents)
+            if (l.strong) {
+                // A soft glow under the base line.
+                glowPaint.color = Colors.alpha(l.color, 0.16f)
+                glowPaint.strokeWidth = 7 * dp
+                canvas.drawLine(labelCol, y, w, y, glowPaint)
+            }
             linePaint.color = l.color
-            linePaint.strokeWidth = l.widthDp * dp
+            linePaint.strokeWidth = l.widthDp * dp * if (l.strong) 1.5f else 1f
             canvas.drawLine(labelCol, y, w, y, linePaint)
         }
 
-        // Beat lines.
+        // Beat lines. The newest reading sits a little left of the edge, clear of the moria numbers.
         val ppf = pxPerFrame
-        val firstFrame = end - (w - labelCol) / ppf
+        val right = w - (if (g.showsMoria) 30f else 14f) * dp
+        val firstFrame = end - (right - labelCol) / ppf
         if (st.beatLines) {
             val perBar = when (st.meter) { 0 -> 4; 1 -> 3; else -> 0 }
             var k = ceil(max(0.0, firstFrame) / framesPerBeat).toLong()
             while (k * framesPerBeat <= end) {
-                val x = (w - (end - k * framesPerBeat) * ppf).toFloat()
+                val x = (right - (end - k * framesPerBeat) * ppf).toFloat()
                 linePaint.color = st.beatsColor
                 linePaint.strokeWidth = if (perBar > 0 && k % perBar == 0L) 2 * dp else dp
                 canvas.drawLine(x, 0f, x, h, linePaint)
@@ -221,16 +223,29 @@ class PitchView(context: Context, attrs: AttributeSet? = null) : View(context, a
         var prev = Float.NaN
         val startIdx = max(0L, floor(firstFrame).toLong() - 1)
         var i = startIdx
+        tracePath.reset()
+        var open = false
         while (i <= endIdx) {
             val v = track.get(i)
-            val x = (w - (end - i) * ppf).toFloat()
+            val x = (right - (end - i) * ppf).toFloat()
             if (!v.isNaN()) {
                 val y = yOf(v.toDouble())
-                if (!prev.isNaN() && abs(v - prev) < 150 && x >= labelCol) canvas.drawLine(prevX, prevY, x, y, tracePaint)
+                if (!prev.isNaN() && abs(v - prev) < 150 && x >= labelCol) {
+                    if (!open) { tracePath.moveTo(prevX, prevY); open = true }
+                    tracePath.lineTo(x, y)
+                } else open = false
                 prevX = x; prevY = y
-            }
+            } else open = false
             prev = v
             i++
+        }
+        canvas.drawPath(tracePath, tracePaint)
+        // The live voice ends in a dot with a halo.
+        if (!prev.isNaN() && prevX >= labelCol) {
+            fillPaint.color = Colors.alpha(st.pitchColor, 0.18f)
+            canvas.drawCircle(prevX, prevY, 10 * dp, fillPaint)
+            fillPaint.color = st.pitchColor
+            canvas.drawCircle(prevX, prevY, 4.5f * dp, fillPaint)
         }
 
         // Axis and labels.
@@ -242,7 +257,8 @@ class PitchView(context: Context, attrs: AttributeSet? = null) : View(context, a
         for (l in lines) {
             val text = l.label ?: continue
             labelPaint.color = l.labelColor
-            canvas.drawText(text, labelCol - 4 * dp, yOf(l.cents) - (fm.ascent + fm.descent) / 2, labelPaint)
+            labelPaint.typeface = if (l.strong) labelBold else labelNormal
+            canvas.drawText(text, labelCol - 8 * dp, yOf(l.cents) - (fm.ascent + fm.descent) / 2, labelPaint)
         }
 
         // Step sizes in moria (Byzantine).
@@ -256,47 +272,13 @@ class PitchView(context: Context, attrs: AttributeSet? = null) : View(context, a
             }
         }
 
-        // Tuner and frequency.
-        val p = tunerPitch(endIdx, st.smoothing)
-        if (!p.isNaN()) {
-            if (st.showTuner) drawTuner(canvas, g, p, w, labelCol)
-            if (st.showHz) {
-                canvas.drawText(String.format(Locale.US, "%4.0fHz", Pitch.centsToHz(p)), w * 4 / 5, 36 * dp, hzPaint)
-            }
+        // Tuner reading for the tuner card.
+        val p = if (st.showTuner) tunerPitch(endIdx, st.smoothing) else Double.NaN
+        reading = if (p.isNaN()) null else g.tunerLines(p - 800, p + 800).minByOrNull { abs(it.cents - p) }?.let {
+            TunerReading(it.name, p, p - it.cents)
         }
 
         postInvalidateOnAnimation()
-    }
-
-    private fun drawTuner(canvas: Canvas, g: Grid, p: Double, w: Float, labelCol: Float) {
-        val near = g.tunerLines(p - 800, p + 800).minByOrNull { abs(it.cents - p) } ?: return
-        val cx = w / 2
-        canvas.drawText(near.name, cx, 36 * dp, tunerName)
-        val scale = 1.44f * dp
-        val dev = p - near.cents
-        val rowY = 46 * dp
-        // Marker for the sung pitch.
-        marker.reset()
-        marker.moveTo(cx - 4 * dp, rowY - 6 * dp)
-        marker.lineTo(cx + 4 * dp, rowY - 6 * dp)
-        marker.lineTo(cx, rowY - 1.5f * dp)
-        marker.close()
-        fillPaint.color = markerColor
-        canvas.drawPath(marker, fillPaint)
-        // Ticks every 10 cents.
-        var c = floor((dev - 110) / 10) * 10
-        while (c <= dev + 110) {
-            val x = cx + ((c - dev) * scale).toFloat()
-            if (x > labelCol) canvas.drawLine(x, rowY, x, rowY + 2.5f * dp, tunerTick)
-            c += 10
-        }
-        // The scale notes within reach.
-        for (l in g.tunerLines(p - 120, p + 120)) {
-            val x = cx + ((l.cents - p) * scale).toFloat()
-            if (x < labelCol + 12 * dp) continue
-            canvas.drawLine(x, rowY, x, rowY + 5 * dp, tunerTick)
-            canvas.drawText(l.name, x, rowY + 16 * dp, tunerLabel)
-        }
     }
 
     // --- touch --------------------------------------------------------------------------

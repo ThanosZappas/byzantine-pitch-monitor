@@ -1,7 +1,6 @@
 package app.pitchmonitor.byz
 
 import android.content.res.ColorStateList
-import android.graphics.Typeface
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -10,7 +9,6 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.annotation.DrawableRes
 import com.google.android.material.button.MaterialButton
-import com.google.android.material.button.MaterialButtonToggleGroup
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
@@ -19,7 +17,8 @@ import com.google.android.material.slider.Slider
 
 /**
  * Builds the card-based settings screens. All colours come from [p] (theme roles), all spacing
- * from a 4 dp grid: 16 dp inside cards, 12 dp between cards, 24 dp above section headers.
+ * from a 4 dp grid: 16 dp inside cards, 12 dp between cards, 22 dp above section headers.
+ * Text is Manrope; cards have a hairline border and 22 dp corners.
  */
 class Kit(private val a: ThemedActivity, private val p: Palette) {
     private val dp = a.resources.displayMetrics.density
@@ -32,24 +31,66 @@ class Kit(private val a: ThemedActivity, private val p: Palette) {
     // --- text styles ------------------------------------------------------------------------
 
     fun titleText(text: CharSequence) = TextView(a).apply {
-        this.text = text; textSize = 16f; setTextColor(p.onSurface)
+        this.text = text; textSize = 14.5f; setTextColor(p.onSurface); typeface = Fonts.ui(a, Fonts.SEMIBOLD)
     }
 
     fun bodyText(text: CharSequence) = TextView(a).apply {
-        this.text = text; textSize = 13.5f; setTextColor(p.onSurfaceVariant); setLineSpacing(0f, 1.1f)
+        this.text = text; textSize = 12.5f; setTextColor(p.onSurfaceVariant); setLineSpacing(0f, 1.15f)
+    }
+
+    /** Small spaced capitals above a group (Greek capitals without accents). */
+    fun overline(text: CharSequence) = TextView(a).apply {
+        val bare = java.text.Normalizer.normalize(text, java.text.Normalizer.Form.NFD).replace("\u0301", "")
+        this.text = java.text.Normalizer.normalize(bare.uppercase(java.util.Locale.ROOT), java.text.Normalizer.Form.NFC)
+        textSize = 10.5f
+        letterSpacing = 0.16f
+        typeface = Fonts.ui(a, Fonts.BOLD)
+        setTextColor(p.muted)
     }
 
     /** Section header above a card. */
     fun section(parent: LinearLayout, text: CharSequence) {
-        parent.addView(TextView(a).apply {
-            this.text = text
-            textSize = 14f
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            letterSpacing = 0.02f
-            setTextColor(p.primaryText)
-        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-            setMargins(px(20f), px(24f), px(20f), px(8f))
+        parent.addView(overline(text), LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            setMargins(px(22f), px(22f), px(22f), px(8f))
         })
+    }
+
+    /**
+     * Joined pill tabs, the chosen one filled with the app colour. Used for 2–4 short options
+     * (genre tabs of the scale list, meter, language…).
+     */
+    fun pillTabs(options: List<String>, selected: Int, onSelect: (Int) -> Unit): LinearLayout {
+        val box = LinearLayout(a).apply {
+            orientation = LinearLayout.HORIZONTAL
+            background = p.rounded(p.soft, 99f, dp, stroke = p.line)
+            setPadding(px(3f), px(3f), px(3f), px(3f))
+        }
+        var current = selected
+        val views = options.map { t ->
+            TextView(a).apply {
+                text = t
+                gravity = Gravity.CENTER
+                textSize = 12.5f
+                typeface = Fonts.ui(a, Fonts.SEMIBOLD)
+                maxLines = 1
+                minHeight = px(36f)
+                setPadding(px(4f), px(6f), px(4f), px(6f))
+                androidx.core.widget.TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(this, 9, 13, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
+            }
+        }
+        fun paint() = views.forEachIndexed { i, v ->
+            val on = i == current
+            v.background = android.graphics.drawable.RippleDrawable(ColorStateList.valueOf(Colors.alpha(p.onSurface, 0.12f)),
+                if (on) p.rounded(p.primary, 99f, dp) else null, p.mask(99f, dp))
+            v.setTextColor(if (on) p.onPrimary else p.onSurfaceVariant)
+            v.isSelected = on
+        }
+        views.forEachIndexed { i, v ->
+            v.setOnClickListener { if (current != i) { current = i; paint(); onSelect(i) } }
+            box.addView(v, LinearLayout.LayoutParams(0, px(36f), 1f))
+        }
+        paint()
+        return box
     }
 
     /** A rounded card; rows added to the returned layout get dividers between them. */
@@ -61,9 +102,10 @@ class Kit(private val a: ThemedActivity, private val p: Palette) {
             }
         }.apply { orientation = LinearLayout.VERTICAL }
         val card = MaterialCardView(a).apply {
-            radius = 20 * dp
+            radius = 22 * dp
             cardElevation = 0f
-            strokeWidth = 0
+            strokeWidth = dp.toInt().coerceAtLeast(1)
+            strokeColor = p.line
             setCardBackgroundColor(p.surfaceContainer)
             addView(inner)
         }
@@ -73,7 +115,7 @@ class Kit(private val a: ThemedActivity, private val p: Palette) {
         return inner
     }
 
-    private fun divider() = View(a).apply { setBackgroundColor(p.outlineVariant); tag = DIVIDER }
+    private fun divider() = View(a).apply { setBackgroundColor(p.line); tag = DIVIDER }
     private fun dividerParams() = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1).apply {
         setMargins(px(16f), 0, px(16f), 0)
     }
@@ -81,7 +123,7 @@ class Kit(private val a: ThemedActivity, private val p: Palette) {
     private fun rowBox(vertical: Boolean = false) = LinearLayout(a).apply {
         orientation = if (vertical) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
         gravity = if (vertical) Gravity.NO_GRAVITY else Gravity.CENTER_VERTICAL
-        setPadding(px(16f), px(14f), px(16f), px(14f))
+        setPadding(px(16f), px(13f), px(16f), px(13f))
         minimumHeight = px(56f)
     }
 
@@ -99,7 +141,7 @@ class Kit(private val a: ThemedActivity, private val p: Palette) {
         row.addView(texts(title, desc), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = px(16f) })
         val sw = MaterialSwitch(a).apply {
             isChecked = value
-            trackTintList = states(p.primary, p.surfaceContainerHigh)
+            trackTintList = states(p.primary, Colors.over(p.soft, p.surfaceContainer))
             thumbTintList = states(p.onPrimary, p.outline)
             trackDecorationTintList = states(Colors.alpha(p.primary, 0f), p.outline)
             contentDescription = title
@@ -121,11 +163,11 @@ class Kit(private val a: ThemedActivity, private val p: Palette) {
         val box = rowBox(vertical = true).apply { setPadding(px(16f), px(14f), px(16f), px(6f)) }
         val head = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         val valueText = TextView(a).apply {
-            textSize = 14f
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            setTextColor(p.onSecondaryContainer)
-            background = p.rounded(p.secondaryContainer, 8f, dp)
-            setPadding(px(8f), px(2f), px(8f), px(2f))
+            textSize = 12f
+            typeface = Fonts.ui(a, Fonts.BOLD)
+            setTextColor(p.accentOnSoft)
+            background = p.rounded(Colors.over(p.accentSoft, p.surfaceContainer), 99f, dp)
+            setPadding(px(9f), px(3f), px(9f), px(3f))
         }
         head.addView(titleText(title), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         head.addView(valueText)
@@ -138,11 +180,11 @@ class Kit(private val a: ThemedActivity, private val p: Palette) {
             this.value = (Math.round((from + steps * step) * 10000f) / 10000f).coerceIn(from, to)
             labelBehavior = com.google.android.material.slider.LabelFormatter.LABEL_GONE
             trackActiveTintList = ColorStateList.valueOf(p.primary)
-            trackInactiveTintList = ColorStateList.valueOf(p.secondaryContainer)
+            trackInactiveTintList = ColorStateList.valueOf(Colors.blend(p.onSurface, p.surfaceContainer, if (p.dark) 0.86f else 0.88f))
             thumbTintList = ColorStateList.valueOf(p.primary)
             haloTintList = ColorStateList.valueOf(Colors.alpha(p.primary, 0.2f))
             tickActiveTintList = ColorStateList.valueOf(Colors.alpha(p.onPrimary, 0.5f))
-            tickInactiveTintList = ColorStateList.valueOf(Colors.alpha(p.onSecondaryContainer, 0.4f))
+            tickInactiveTintList = ColorStateList.valueOf(Colors.alpha(p.onSurfaceVariant, 0.4f))
             isTickVisible = (to - from) / step <= 12
             contentDescription = title
             addOnChangeListener { _, v, _ -> valueText.text = format(v); onChange(v) }
@@ -155,36 +197,14 @@ class Kit(private val a: ThemedActivity, private val p: Palette) {
         return slider
     }
 
-    /** Title + description + a row of joined buttons (one selected). Best for 2–4 short options. */
-    fun segmentedRow(card: LinearLayout, title: CharSequence, desc: CharSequence?, options: List<String>, selected: Int, onSelect: (Int) -> Unit): MaterialButtonToggleGroup {
+    /** Title + description + joined pill tabs (one selected). Best for 2–4 short options. */
+    fun segmentedRow(card: LinearLayout, title: CharSequence, desc: CharSequence?, options: List<String>, selected: Int, onSelect: (Int) -> Unit): LinearLayout {
         val box = rowBox(vertical = true)
         if (title.isNotEmpty()) box.addView(texts(title, desc)) else box.setPadding(px(16f), px(4f), px(16f), px(8f))
-        val group = MaterialButtonToggleGroup(a).apply { isSingleSelection = true; isSelectionRequired = true }
-        val ids = options.map { text ->
-            MaterialButton(a, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
-                id = View.generateViewId()
-                this.text = text
-                isAllCaps = false
-                textSize = 14f
-                insetTop = 0; insetBottom = 0
-                minHeight = px(44f)
-                setTextColor(states(p.onSecondaryContainer, p.onSurface))
-                backgroundTintList = states(p.secondaryContainer, p.surfaceContainer)
-                strokeColor = ColorStateList.valueOf(p.outline)
-                rippleColor = ColorStateList.valueOf(Colors.alpha(p.onSurface, 0.12f))
-                isCheckable = true
-                // Whole words on one line: long labels shrink a little instead of being cut.
-                maxLines = 1
-                setPadding(px(4f), paddingTop, px(4f), paddingBottom)
-                androidx.core.widget.TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(this, 10, 14, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
-                group.addView(this, LinearLayout.LayoutParams(0, px(44f), 1f))
-            }.id
-        }
-        if (selected in ids.indices) group.check(ids[selected])
-        group.addOnButtonCheckedListener { _, id, isChecked -> if (isChecked) ids.indexOf(id).takeIf { it >= 0 }?.let(onSelect) }
-        box.addView(group, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = if (title.isNotEmpty()) px(10f) else 0 })
+        val tabs = pillTabs(options, selected, onSelect)
+        box.addView(tabs, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = if (title.isNotEmpty()) px(10f) else 0 })
         card.addView(box)
-        return group
+        return tabs
     }
 
     /** Title + description + wrapping choice chips (one selected); [selected] -1 = none. */
@@ -207,13 +227,16 @@ class Kit(private val a: ThemedActivity, private val p: Palette) {
         this.text = text
         isCheckable = true
         isCheckedIconVisible = true
-        checkedIconTint = ColorStateList.valueOf(p.onSecondaryContainer)
-        chipBackgroundColor = states(p.secondaryContainer, p.surfaceContainer)
-        setTextColor(states(p.onSecondaryContainer, p.onSurface))
-        chipStrokeColor = states(p.secondaryContainer, p.outline)
+        checkedIcon = androidx.core.content.ContextCompat.getDrawable(a, R.drawable.ic_check)
+        checkedIconTint = ColorStateList.valueOf(p.selFg)
+        chipBackgroundColor = states(Colors.over(p.selBg, p.surfaceContainer), p.surfaceContainer)
+        setTextColor(states(p.selFg, p.onSurfaceVariant))
+        chipStrokeColor = states(Colors.over(p.selBorder, p.surfaceContainer), Colors.over(p.line, p.surfaceContainer))
         chipStrokeWidth = dp
+        shapeAppearanceModel = shapeAppearanceModel.withCornerSize(99 * dp)
         rippleColor = ColorStateList.valueOf(Colors.alpha(p.onSurface, 0.12f))
-        textSize = 14f
+        textSize = 13f
+        typeface = Fonts.ui(a, Fonts.SEMIBOLD)
     }
 
     /** Icon + title + description; the whole row is a button. */
@@ -232,19 +255,21 @@ class Kit(private val a: ThemedActivity, private val p: Palette) {
         imageTintList = ColorStateList.valueOf(tint)
     }
 
-    /** A filled or tonal button. */
+    /** A filled (app colour) or quiet (hairline) button. */
     fun button(text: CharSequence, @DrawableRes icon: Int = 0, filled: Boolean = true, onClick: () -> Unit) =
         MaterialButton(a).apply {
             this.text = text
             isAllCaps = false
-            textSize = 14f
-            cornerRadius = px(20f)
-            backgroundTintList = ColorStateList.valueOf(if (filled) p.primary else p.secondaryContainer)
-            setTextColor(if (filled) p.onPrimary else p.onSecondaryContainer)
-            rippleColor = ColorStateList.valueOf(Colors.alpha(if (filled) p.onPrimary else p.onSecondaryContainer, 0.16f))
+            textSize = 13.5f
+            typeface = Fonts.ui(a, if (filled) Fonts.BOLD else Fonts.SEMIBOLD)
+            cornerRadius = px(99f)
+            backgroundTintList = ColorStateList.valueOf(if (filled) p.primary else Colors.over(p.soft, p.surface))
+            setTextColor(if (filled) p.onPrimary else p.onSurface)
+            if (!filled) { strokeColor = ColorStateList.valueOf(p.line); strokeWidth = dp.toInt().coerceAtLeast(1) }
+            rippleColor = ColorStateList.valueOf(Colors.alpha(if (filled) p.onPrimary else p.onSurface, 0.14f))
             if (icon != 0) {
                 setIconResource(icon)
-                iconTint = ColorStateList.valueOf(if (filled) p.onPrimary else p.onSecondaryContainer)
+                iconTint = ColorStateList.valueOf(if (filled) p.onPrimary else p.onSurface)
                 iconPadding = px(8f)
             }
             setOnClickListener { onClick() }

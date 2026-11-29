@@ -82,11 +82,13 @@ dominants, and what has been verified on a device.
 | Byzantine modes, genera, European scales, note names, scale list | `app/src/main/java/app/pitchmonitor/byz/Music.kt` |
 | Settings and their defaults | `Prefs.kt` |
 | Pitch detector (YIN), microphone, WAV files, import, playback | `Audio.kt` |
-| The pitch graph, tuner, beat lines, gestures | `PitchView.kt` |
-| Main screen: bars, base controls, HOLD, record / play / stop | `MainActivity.kt`, `res/layout/activity_main.xml` |
+| The pitch graph, beat lines, gestures | `PitchView.kt` |
+| The tuner card | `TunerView.kt` |
+| Main screen: header, base dock, scale sheet, HOLD, record / play / stop | `MainActivity.kt`, `res/layout/activity_main.xml` |
 | Settings, Appearance and Recordings with the right navigation rail | `HubActivity.kt` |
 | Card/switch/slider building blocks | `Ui.kt` |
 | Colour roles, contrast checks, themes, language | `Theme.kt` |
+| Fonts (GFS Didot, Manrope) | `Fonts.kt`, `res/font/` |
 | Colour picker | `ColorPicker.kt` |
 
 ## Debug launch options
@@ -106,5 +108,6 @@ adb shell am start -n app.pitchmonitor.byz.dev/app.pitchmonitor.byz.MainActivity
 
 ## Credits
 
-The title uses GFS Didot by the Greek Font Society, under the SIL Open Font License
-(`app/src/main/assets/fonts/GFSDidot-OFL.txt`). The lyre launcher icon is the owner's own.
+Titles use GFS Didot by the Greek Font Society and all other text uses Manrope by Mikhail
+Sharanda and the Manrope Project Authors, both under the SIL Open Font License
+(`app/src/main/assets/fonts/`). The lyre launcher icon is the owner's own.

@@ -4,22 +4,21 @@
          the chosen theme and app colour and checks WCAG AA contrast. -->
     <style name="Theme.Byz" parent="Theme.Material3.Dark.NoActionBar">
         <item name="android:windowBackground">@android:color/black</item>
+        <item name="android:fontFamily">@font/manrope_family</item>
+        <item name="fontFamily">@font/manrope_family</item>
     </style>
     <style name="Theme.Byz.Light" parent="Theme.Material3.Light.NoActionBar">
         <item name="android:windowBackground">@android:color/white</item>
+        <item name="android:fontFamily">@font/manrope_family</item>
+        <item name="fontFamily">@font/manrope_family</item>
     </style>
-    <!-- A rounded button of the main screen's bottom bar (colours set in code). -->
-    <style name="Chip">
-        <item name="android:layout_width">0dp</item>
+    <!-- A key of the main screen's dock (−6 −1 +1 +6); colours set in code. -->
+    <style name="Key">
+        <item name="android:layout_width">46dp</item>
         <item name="android:layout_height">match_parent</item>
-        <item name="android:layout_marginLeft">2dp</item>
-        <item name="android:layout_marginRight">2dp</item>
         <item name="android:gravity">center</item>
         <item name="android:clickable">true</item>
         <item name="android:focusable">true</item>
-    </style>
-    <style name="Chip.Step">
-        <item name="android:layout_weight">1</item>
-        <item name="android:textSize">15dp</item>
+        <item name="android:textSize">15sp</item>
     </style>
 </resources>

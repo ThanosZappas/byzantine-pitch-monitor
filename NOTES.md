@@ -134,6 +134,38 @@ predictive back animation, the email button.
 | Πλ.Δ' | — | — | — | Νη: Νη Βου Δι, same in all genres (Kastanas, Apostoliki Diakonia) |
 | Πλ.Δ' εκ του Γα | — | — | — | Γα: Γα Δι Ζω (Galanis) |
 
+## Midnight redesign (2026-11-29)
+
+The owner picked direction A of three HTML mockups (Midnight, with GFS Didot instead of Noto
+Serif Display). Checked on the Xiaomi in dark and light, Greek and English, portrait and landscape.
+
+- **Fonts.** GFS Didot (`res/font/gfs_didot.otf`) for the mode name, the sung note, page, sheet
+  and dialog titles; Manrope (`res/font/manrope.ttf`, variable, declared at 400–800 in
+  `manrope_family.xml`) for all other text, set app-wide in the theme. `Fonts.kt` gives both at
+  chosen weights. Both are OFL; the licences are in `assets/fonts/`.
+- **Colours.** "Dark" is now midnight navy (#0A1020, cards #121B31, raised #101830); "Light" is a
+  cool white with navy text. New roles: `raised`, `line` (hairlines), `soft` (quiet fills),
+  `muted` (the faintest text that still passes 4.5:1), `selBg/selBorder/selFg`, `accentSoft`,
+  `accentOnSoft`, `good/warn` (tuner) and `labelAccent` (the base label). `ContrastTest` checks
+  them for every theme and app colour.
+- **App colour graph scheme.** The base line takes the app colour with a soft glow, dominants a
+  paler tint, the other lines are faint hairlines; the trace takes the opposite hue (gold for the
+  default blue) and ends in a dot while the voice sounds, a little left of the moria numbers.
+- **Main screen.** Header: genre · genus in small capitals (Greek capitals without accents), the
+  mode in large Didot letters with a chevron (tap = scale picker, so the scale button and its
+  setting are gone), round menu button. The tuner is a card above the graph (note, deviation in
+  moria or cents, frequency when "Frequency in Hz" is on, the European note for Byzantine modes,
+  needle with an in-tune zone of ±1 morio / ±10 cents). The base controls float in a dock over the
+  graph (−6 −1 · ΝΗ ±μ / Hz · +1 +6, then Reset and Base = voice); the voice is centred above the
+  dock. HOLD, Back to live and the recorder are pills over the graph. On short screens (landscape
+  phones) the tuner moves into the header and the dock becomes one row.
+- **Scale picker** is a bottom sheet: Didot title, pill genre tabs, "Byzantine modes" with each
+  mode's genus, then "European" (C Major first, then the other European scales if shown).
+- **Settings / Appearance / Recordings.** Round back button, Didot page title, quiet pill action,
+  section names in small capitals, cards with 22 dp corners and hairlines, pill tabs instead of
+  joined buttons, chips with a tinted selected state, value pills, footer "v1.0.0 · Athanasios
+  Zappas" with an Email link.
+
 ## Verification (Xiaomi M2007J3SG, MIUI, 2026-11-23)
 
 Compared on the phone with the owner's 1.6.0 screenshots:

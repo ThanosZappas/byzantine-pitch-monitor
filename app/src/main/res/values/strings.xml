@@ -6,8 +6,27 @@
     <string name="settings">Settings</string>
     <string name="scale">Scale</string>
     <string name="hold">HOLD</string>
-    <string name="base_voice">Base =\nvoice</string>
     <string name="reset">Reset</string>
+    <string name="base_voice_one">Base = voice</string>
+    <string name="reset_base_desc">Back to the natural base</string>
+    <string name="down_6">Down 6 moria</string>
+    <string name="down_1">Down 1 moria</string>
+    <string name="up_1">Up 1 moria</string>
+    <string name="up_6">Up 6 moria</string>
+    <string name="stop">Stop</string>
+    <string name="record">Record</string>
+    <string name="play">Play</string>
+    <string name="choose_scale">Choose the scale</string>
+    <string name="tuner_silent">Sing to see your pitch</string>
+    <string name="genus_diatonic">Diatonic</string>
+    <string name="genus_soft_chromatic">Soft chromatic</string>
+    <string name="genus_hard_chromatic">Hard chromatic</string>
+    <string name="genus_enharmonic">Enharmonic</string>
+    <string name="genus_soft_short">Soft chromatic</string>
+    <string name="genus_hard_short">Hard chromatic</string>
+    <string name="european_one">European</string>
+    <string name="byzantine_modes">Byzantine modes</string>
+    <string name="european_group">European</string>
     <string name="base_reset_hint">Base: tap to go back to the natural base</string>
     <string name="back_to_live">✕  Back to live</string>
     <string name="mic_needed">The microphone is needed to show your pitch</string>
@@ -117,7 +136,6 @@
     <string name="menu">Menu</string>
     <string name="back">Back</string>
     <string name="email_short">Email</string>
-    <string name="version_only">Version %1$s</string>
     <string name="reset_confirm">Put every setting back to its default? Your recordings and the base position stay.</string>
     <string name="nav_settings_desc">Detection, view, tuner, tempo</string>
     <string name="nav_appearance_desc">Theme, app colour, graph colours</string>
@@ -137,8 +155,6 @@
     <string name="bpm_desc">Beats per minute for the lines and the flash.</string>
     <string name="btn_hold">HOLD button</string>
     <string name="btn_hold_desc">Freezes the graph so you can look back.</string>
-    <string name="btn_scale">Scale button</string>
-    <string name="btn_scale_desc">Shows the scale name in the bottom bar.</string>
     <string name="btn_transport">Record, play and stop</string>
     <string name="btn_transport_desc">Buttons at the bottom of the graph.</string>
     <string name="sec_notes">Notes and scales</string>
@@ -155,9 +171,9 @@
     <string name="transpose_shift">Extra transposition (semitones)</string>
     <string name="language_desc">Language of the app, independent of the phone.</string>
     <string name="theme_system_desc">Light or dark, like the phone</string>
-    <string name="theme_dark_desc">Warm dark bars, black graph</string>
+    <string name="theme_dark_desc">Midnight blue, easy on the eyes</string>
     <string name="theme_black_desc">Pure black, saves power on OLED</string>
-    <string name="theme_light_desc">White graph, light bars</string>
+    <string name="theme_light_desc">Cool white with deep blue text</string>
     <string name="theme_parchment_desc">Warm paper colours</string>
     <string name="app_colour_desc">Used for the title, buttons, switches and highlights. Darkened where needed for contrast.</string>
     <string name="graph_colours">Graph colours</string>

@@ -37,7 +37,6 @@ class Prefs(private val context: Context) {
 
     // Buttons
     var showHold by b("show_hold", false)
-    var showScale by b("show_scale", true)
     var showTempo by b("show_tempo", false)
     var hideTransport by b("hide_transport", true)
 
@@ -184,7 +183,7 @@ class Prefs(private val context: Context) {
     fun buildGrid(): Grid {
         val mode = Byzantine.mode(scale)
         val p = palette()
-        val labels = LabelColors(p.labelStrong, p.label, p.labelFaint)
+        val labels = LabelColors(p.labelAccent, p.label, p.labelFaint)
         if (mode != null) return ByzantineGrid(mode, Byzantine.niCents(niOffset, a4), chromaticColors, labels, genre, highlightDominants)
         val w = WesternScale.byTitle(scale) ?: WesternScale.ALL[0]
         return WesternGrid(w, a4, transpose, noteNames, octaveA3, semitoneLines, semitoneLabels, scaleColors, chromaticColors, labels)
@@ -221,7 +220,7 @@ class Prefs(private val context: Context) {
         /** What a Settings preset holds (the Settings page; not looks, language or the base). */
         val PRESET_KEYS = listOf(
             "threshold", "h_zoom", "v_zoom", "auto_scroll", "scroll_speed", "show_tuner", "smoothing", "show_hz",
-            "beat_lines", "blink", "bpm", "meter", "show_hold", "show_scale", "hide_transport", "note_names",
+            "beat_lines", "blink", "bpm", "meter", "show_hold", "hide_transport", "note_names",
             "european", "semitone_lines", "semitone_labels", "octave_a3", "a4", "instrument", "transpose_shift",
         )
 

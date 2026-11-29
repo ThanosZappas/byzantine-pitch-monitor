@@ -108,25 +108,37 @@ class HubActivity : ThemedActivity() {
         topBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(px(4f), 0, px(4f), 0)
+            setPadding(px(14f), 0, px(14f), 0)
         }
-        topBar.addView(iconButton(R.drawable.ic_arrow_back, R.string.back) { finish() })
+        // Round back button, the page title in GFS Didot, a quiet pill action on the right.
+        topBar.addView(iconButton(R.drawable.ic_arrow_back, R.string.back) { finish() }.apply {
+            imageTintList = ColorStateList.valueOf(p.onSurface)
+            setPadding(px(10f), px(10f), px(10f), px(10f))
+            background = android.graphics.drawable.RippleDrawable(ColorStateList.valueOf(Colors.alpha(p.onSurface, 0.12f)),
+                android.graphics.drawable.GradientDrawable().apply {
+                    shape = android.graphics.drawable.GradientDrawable.OVAL
+                    setColor(Colors.over(p.soft, p.surface)); setStroke(dp.toInt().coerceAtLeast(1), p.line)
+                }, null)
+            layoutParams = LinearLayout.LayoutParams(px(42f), px(42f))
+        })
         topTitle = TextView(this).apply {
-            textSize = 22f
+            textSize = 28f
+            typeface = Fonts.display(this@HubActivity)
             setTextColor(p.onSurface)
-            setPadding(px(8f), 0, px(8f), 0)
+            setPadding(px(12f), 0, px(8f), 0)
             maxLines = 1
             gravity = Gravity.CENTER_VERTICAL
-            // Long titles (e.g. Greek "Ηχογραφήσεις") shrink to fit beside the button.
-            androidx.core.widget.TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(this, 16, 22, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
+            includeFontPadding = false
+            // Long titles (e.g. Greek "Ηχογραφήσεις") shrink to fit beside the buttons.
+            androidx.core.widget.TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(this, 18, 28, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
         }
         topBar.addView(topTitle, LinearLayout.LayoutParams(0, px(48f), 1f))
-        topAction = kit.button("", filled = false) {}.apply { minHeight = px(40f); insetTop = 0; insetBottom = 0 }
-        topBar.addView(topAction, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, px(40f)).apply { marginEnd = px(8f) })
+        topAction = kit.button("", filled = false) {}.apply { minHeight = px(36f); insetTop = 0; insetBottom = 0; setPadding(px(14f), 0, px(14f), 0) }
+        topBar.addView(topAction, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, px(36f)))
         selectionBar = buildSelectionBar()
         val bars = FrameLayout(this)
-        bars.addView(topBar, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(64f)))
-        bars.addView(selectionBar, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(64f)))
+        bars.addView(topBar, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(68f)))
+        bars.addView(selectionBar, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(68f)))
         column.addView(bars)
 
         pages = FrameLayout(this)
@@ -135,7 +147,7 @@ class HubActivity : ThemedActivity() {
         root.addView(column, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
 
         // Rail on the right, with a hairline separating it from the content.
-        root.addView(View(this).apply { setBackgroundColor(p.outlineVariant) }, LinearLayout.LayoutParams(1, ViewGroup.LayoutParams.MATCH_PARENT))
+        root.addView(View(this).apply { setBackgroundColor(p.line) }, LinearLayout.LayoutParams(1, ViewGroup.LayoutParams.MATCH_PARENT))
         rail = NavigationRailView(this).apply {
             inflateMenu(R.menu.nav)
             labelVisibilityMode = NavigationRailView.LABEL_VISIBILITY_LABELED
@@ -168,26 +180,29 @@ class HubActivity : ThemedActivity() {
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(px(20f), px(8f), px(12f), px(8f))
+            setPadding(px(20f), px(4f), px(10f), px(4f))
             setBackgroundColor(p.surface)
         }
         box.addView(TextView(this).apply {
-            text = getString(R.string.version_line, version, DEVELOPER)
-            textSize = 12f
-            setTextColor(p.onSurfaceVariant)
+            text = "v$version · $DEVELOPER"
+            textSize = 11.5f
+            setTextColor(p.muted)
+            contentDescription = getString(R.string.version_line, version, DEVELOPER)
         }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         box.addView(LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(px(8f), px(6f), px(8f), px(6f))
+            setPadding(px(10f), px(10f), px(10f), px(10f))
             background = p.ripple(p.mask(16f, dp))
             contentDescription = getString(R.string.feedback)
             addView(kit.icon(R.drawable.ic_mail, p.primaryText), LinearLayout.LayoutParams(px(16f), px(16f)).apply { marginEnd = px(6f) })
-            addView(TextView(this@HubActivity).apply { setText(R.string.email_short); textSize = 12f; setTextColor(p.primaryText) })
+            addView(TextView(this@HubActivity).apply {
+                setText(R.string.email_short); textSize = 12.5f; setTextColor(p.primaryText); typeface = Fonts.ui(this@HubActivity, Fonts.SEMIBOLD)
+            })
             setOnClickListener { sendFeedback(this@HubActivity, version) }
         })
         val wrap = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        wrap.addView(View(this).apply { setBackgroundColor(p.outlineVariant) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1))
+        wrap.addView(View(this).apply { setBackgroundColor(p.line) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1))
         wrap.addView(box)
         return wrap
     }
@@ -340,7 +355,6 @@ class HubActivity : ThemedActivity() {
         k.section(c, getString(R.string.button_display))
         k.card(c).also { card ->
             k.switchRow(card, getString(R.string.btn_hold), getString(R.string.btn_hold_desc), prefs.showHold) { prefs.showHold = it }
-            k.switchRow(card, getString(R.string.btn_scale), getString(R.string.btn_scale_desc), prefs.showScale) { prefs.showScale = it }
             k.switchRow(card, getString(R.string.btn_transport), getString(R.string.btn_transport_desc), !prefs.hideTransport) { prefs.hideTransport = !it }
         }
 
@@ -574,7 +588,7 @@ class HubActivity : ThemedActivity() {
         head.addView(texts, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         val chevron = kit.icon(R.drawable.ic_chevron, p.onSurfaceVariant)
         head.addView(chevron, LinearLayout.LayoutParams(px(24f), px(24f)))
-        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(Colors.blend(p.surfaceContainer, p.surface, 0.5f)) }
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(Colors.over(p.soft, p.surfaceContainer)) }
         fill(box)
         fun apply(open: Boolean, animate: Boolean) {
             box.visibility = if (open) View.VISIBLE else View.GONE
@@ -625,10 +639,12 @@ class HubActivity : ThemedActivity() {
             gravity = Gravity.CENTER
             setPadding(px(32f), px(32f), px(32f), px(32f))
             addView(FrameLayout(this@HubActivity).apply {
-                background = p.rounded(p.secondaryContainer, 32f, dp)
-                addView(kit.icon(R.drawable.ic_library_music, p.onSecondaryContainer), FrameLayout.LayoutParams(px(32f), px(32f), Gravity.CENTER))
+                background = p.rounded(Colors.over(p.accentSoft, p.surface), 32f, dp, stroke = p.line)
+                addView(kit.icon(R.drawable.ic_library_music, p.accentOnSoft), FrameLayout.LayoutParams(px(30f), px(30f), Gravity.CENTER))
             }, LinearLayout.LayoutParams(px(64f), px(64f)))
-            addView(kit.titleText(getString(R.string.no_recordings)).apply { gravity = Gravity.CENTER; setPadding(0, px(16f), 0, px(4f)) })
+            addView(kit.titleText(getString(R.string.no_recordings)).apply {
+                gravity = Gravity.CENTER; setPadding(0, px(16f), 0, px(4f)); typeface = Fonts.display(this@HubActivity); textSize = 22f
+            })
             addView(kit.bodyText(getString(R.string.no_recordings_desc)).apply { gravity = Gravity.CENTER })
             addView(kit.button(getString(R.string.import_), R.drawable.ic_import, filled = false) { finishWith(ACTION_IMPORT) },
                 LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = px(20f) })
@@ -646,12 +662,13 @@ class HubActivity : ThemedActivity() {
             gravity = Gravity.CENTER_VERTICAL
             setPadding(px(12f), px(10f), px(16f), px(10f))
             background = android.graphics.drawable.RippleDrawable(ColorStateList.valueOf(Colors.alpha(p.onSurface, 0.12f)),
-                p.rounded(if (on) p.secondaryContainer else p.surfaceContainer, 16f, dp), null)
+                if (on) p.rounded(Colors.over(p.selBg, p.surface), 18f, dp, stroke = p.selBorder)
+                else p.rounded(p.surfaceContainer, 18f, dp, stroke = p.line), null)
             layoutParams = android.widget.AbsListView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         }
         val lead = FrameLayout(this).apply {
-            background = p.rounded(if (on) p.primary else p.secondaryContainer, 20f, dp)
-            addView(kit.icon(if (on) R.drawable.ic_check else R.drawable.ic_mic, if (on) p.onPrimary else p.onSecondaryContainer),
+            background = if (on) p.rounded(p.primary, 14f, dp) else p.rounded(Colors.over(p.soft, p.surfaceContainer), 14f, dp, stroke = p.line)
+            addView(kit.icon(if (on) R.drawable.ic_check else R.drawable.ic_mic, if (on) p.onPrimary else p.accentOnSoft),
                 FrameLayout.LayoutParams(px(20f), px(20f), Gravity.CENTER))
         }
         row.addView(lead, LinearLayout.LayoutParams(px(40f), px(40f)).apply { marginEnd = px(14f) })
@@ -710,13 +727,15 @@ class HubActivity : ThemedActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(px(4f), 0, px(4f), 0)
-            setBackgroundColor(p.secondaryContainer)
+            setBackgroundColor(Colors.over(p.selBg, p.surface))
             visibility = View.INVISIBLE
-            addView(iconButton(R.drawable.ic_close, R.string.clear_selection) { clearSelection() }.apply { imageTintList = ColorStateList.valueOf(p.onSecondaryContainer) })
-            selectionCount = TextView(this@HubActivity).apply { textSize = 18f; setTextColor(p.onSecondaryContainer); setPadding(px(8f), 0, 0, 0) }
+            addView(iconButton(R.drawable.ic_close, R.string.clear_selection) { clearSelection() }.apply { imageTintList = ColorStateList.valueOf(p.selFg) })
+            selectionCount = TextView(this@HubActivity).apply {
+                textSize = 18f; setTextColor(p.selFg); setPadding(px(8f), 0, 0, 0); typeface = Fonts.ui(this@HubActivity, Fonts.SEMIBOLD)
+            }
             addView(selectionCount, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             fun action(icon: Int, desc: Int, onClick: () -> Unit) = iconButton(icon, desc, onClick).also {
-                it.imageTintList = ColorStateList.valueOf(p.onSecondaryContainer); addView(it)
+                it.imageTintList = ColorStateList.valueOf(p.selFg); addView(it)
             }
             action(R.drawable.ic_select_all, R.string.select_all) { selected.addAll(files); updateSelection() }
             renameAction = action(R.drawable.ic_edit, R.string.rename) { selected.firstOrNull()?.let { rename(it) } }
@@ -799,9 +818,9 @@ class HubActivity : ThemedActivity() {
         fun styleRail(rail: NavigationRailView, p: Palette, checkable: Boolean = true) {
             val checked = intArrayOf(android.R.attr.state_checked)
             fun states(on: Int, off: Int) = ColorStateList(arrayOf(checked, intArrayOf()), intArrayOf(on, off))
-            rail.itemIconTintList = states(p.onSecondaryContainer, p.onSurfaceVariant)
-            rail.itemTextColor = states(p.onSurface, p.onSurfaceVariant)
-            rail.itemActiveIndicatorColor = ColorStateList.valueOf(p.secondaryContainer)
+            rail.itemIconTintList = states(p.selFg, p.muted)
+            rail.itemTextColor = states(p.onSurface, p.muted)
+            rail.itemActiveIndicatorColor = ColorStateList.valueOf(Colors.over(p.selBg, p.surface))
             rail.itemRippleColor = ColorStateList.valueOf(Colors.alpha(p.onSurface, 0.12f))
             rail.isItemActiveIndicatorEnabled = checkable
             if (!checkable) rail.menu.setGroupCheckable(0, false, true)

@@ -32,6 +32,16 @@ class ContrastTest {
             check("$tag onPrimary/primary", p.onPrimary, p.primary, text, failures)
             check("$tag onPrimaryContainer", p.onPrimaryContainer, p.primaryContainer, text, failures)
             check("$tag onSecondaryContainer", p.onSecondaryContainer, p.secondaryContainer, text, failures)
+            // Redesign roles: muted text, selection, dock keys, tuner states
+            for ((bgName, bg) in listOf("surface" to p.surface, "card" to p.surfaceContainer, "raised" to p.raised)) {
+                check("$tag muted/$bgName", p.muted, bg, text, failures)
+                check("$tag selFg/sel on $bgName", p.selFg, Colors.over(p.selBg, bg), text, failures)
+            }
+            check("$tag accentOnSoft/key", p.accentOnSoft, Colors.over(p.soft, p.raised), text, failures)
+            check("$tag good/card", p.good, p.surfaceContainer, text, failures)
+            check("$tag warn/card", p.warn, p.surfaceContainer, text, failures)
+            check("$tag onPrimary/primary (voice button)", p.onPrimary, p.primary, text, failures)
+            check("$tag labelAccent/graph", p.labelAccent, p.graphBg, text, failures)
             // Main screen
             check("$tag accentText/bar", p.accentText, p.bar, text, failures)
             check("$tag accentText/chip", p.accentText, p.chipFill, text, failures)

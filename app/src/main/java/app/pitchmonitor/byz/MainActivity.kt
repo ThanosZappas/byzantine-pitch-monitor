@@ -3,7 +3,6 @@ package app.pitchmonitor.byz
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.graphics.Typeface
 import android.net.Uri
 import android.os.Bundle
 import android.os.SystemClock
@@ -13,6 +12,7 @@ import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.view.WindowManager
 import android.widget.ImageButton
+import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
@@ -28,16 +28,23 @@ class MainActivity : ThemedActivity() {
     private val engine = AudioEngine(liveTrack)
 
     private lateinit var graph: PitchView
+    private lateinit var tuner: TunerView
+    private lateinit var titleView: TextView
+    private lateinit var overline: TextView
     private lateinit var btnHold: TextView
     private lateinit var btnLive: TextView
-    private lateinit var btnScale: TextView
-    private lateinit var baseControls: View
+    private lateinit var bottomStack: LinearLayout
+    private lateinit var dock: LinearLayout
     private lateinit var baseDetails: TextView
-    private lateinit var btnReset: TextView
+    private lateinit var btnReset: com.google.android.material.button.MaterialButton
+    private lateinit var btnVoice: com.google.android.material.button.MaterialButton
     private lateinit var transport: View
     private lateinit var btnStop: ImageButton
     private lateinit var btnRecord: ImageButton
     private lateinit var btnPlay: ImageButton
+    private var edge: View? = null
+    private val dpx by lazy { resources.displayMetrics.density }
+    private fun px(v: Float) = (v * dpx).toInt()
 
     /** The recording last made, loaded or imported (for Play and Send). */
     private var current: File? = null
@@ -67,19 +74,26 @@ class MainActivity : ThemedActivity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
         graph = findViewById(R.id.graph)
+        tuner = findViewById(R.id.tuner)
+        tuner.source = graph
+        tuner.silentText = getString(R.string.tuner_silent)
+        titleView = findViewById(R.id.title)
+        overline = findViewById(R.id.overline)
         btnHold = findViewById(R.id.btnHold)
         btnLive = findViewById(R.id.btnLive)
         btnLive.setOnClickListener { player?.stop(); showLive() }
-        btnScale = findViewById(R.id.btnScale)
-        baseControls = findViewById(R.id.baseControls)
+        bottomStack = findViewById(R.id.bottomStack)
+        dock = findViewById(R.id.dock)
         baseDetails = findViewById(R.id.baseDetails)
         btnReset = findViewById(R.id.btnBaseReset)
+        btnVoice = findViewById(R.id.btnBaseVoice)
         transport = findViewById(R.id.transport)
         btnStop = findViewById(R.id.btnStop)
         btnRecord = findViewById(R.id.btnRecord)
         btnPlay = findViewById(R.id.btnPlay)
 
-        findViewById<TextView>(R.id.title).typeface = Typeface.createFromAsset(assets, "fonts/GFSDidot.otf")
+        titleView.typeface = Fonts.display(this)
+        overline.typeface = Fonts.ui(this, Fonts.BOLD)
         applyPalette()
         baseDetails.setOnClickListener { setOffset(0) }
         graph.track = liveTrack
@@ -87,6 +101,10 @@ class MainActivity : ThemedActivity() {
         graph.centerCents = Byzantine.niCents(prefs.niOffset, prefs.a4) + 600
 
         findViewById<View>(R.id.btnMenu).setOnClickListener { openMenu() }
+        findViewById<View>(R.id.titleBox).apply {
+            setOnClickListener { pickScale() }
+            contentDescription = getString(R.string.choose_scale)
+        }
         findViewById<com.google.android.material.navigationrail.NavigationRailView>(R.id.mainRail).apply {
             inflateMenu(R.menu.nav)
             labelVisibilityMode = com.google.android.material.navigationrail.NavigationRailView.LABEL_VISIBILITY_LABELED
@@ -95,19 +113,20 @@ class MainActivity : ThemedActivity() {
         }
         applyNavMode()
         setupSwipeToMenu()
-        btnReset.maxLines = 1
-        androidx.core.widget.TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(btnReset, 7, 12, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
-        btnScale.setOnClickListener { pickScale() }
         findViewById<View>(R.id.btnDown1).setOnClickListener { setOffset(prefs.niOffset - 1) }
         findViewById<View>(R.id.btnDown6).setOnClickListener { setOffset(prefs.niOffset - 6) }
         findViewById<View>(R.id.btnUp1).setOnClickListener { setOffset(prefs.niOffset + 1) }
         findViewById<View>(R.id.btnUp6).setOnClickListener { setOffset(prefs.niOffset + 6) }
         btnReset.setOnClickListener { setOffset(0) }
-        findViewById<View>(R.id.btnBaseVoice).setOnClickListener { baseFromVoice() }
+        btnVoice.setOnClickListener { baseFromVoice() }
         btnHold.setOnClickListener { toggleHold() }
         btnRecord.setOnClickListener { record() }
         btnStop.setOnClickListener { stopAll() }
         btnPlay.setOnClickListener { play() }
+        // Keep the graph's centre, the edge swipe and the dock's width in step with the layout.
+        findViewById<View>(R.id.graphBox).addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> layoutOverlays() }
+        bottomStack.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> layoutOverlays() }
+        findViewById<View>(R.id.titleBox).addOnLayoutChangeListener { _, l, _, r, _, ol, _, or_, _ -> if (r - l != or_ - ol) fitTitle() }
         debugExtras()
     }
 
@@ -136,7 +155,7 @@ class MainActivity : ThemedActivity() {
                 setPadding(px(18f), px(14f), px(18f), px(14f))
                 background = android.graphics.drawable.RippleDrawable(
                     android.content.res.ColorStateList.valueOf(Colors.alpha(p.onSurface, 0.12f)),
-                    p.rounded(p.surfaceContainer, 18f, d, stroke = p.outlineVariant), null)
+                    p.rounded(p.surfaceContainer, 18f, d, stroke = p.line), null)
                 addView(kit.titleText(title).apply { textSize = 18f })
                 addView(kit.bodyText(sub))
                 setOnClickListener {
@@ -233,55 +252,191 @@ class MainActivity : ThemedActivity() {
             showTuner = prefs.showTuner, showHz = prefs.showHz, smoothing = prefs.smoothing,
             autoScroll = prefs.autoScroll, scrollSpeed = prefs.scrollSpeed,
         )
-        btnScale.text = scaleLabel()
-        btnScale.visibility = if (prefs.showScale) View.VISIBLE else View.INVISIBLE
+        tuner.visibility = if (prefs.showTuner) View.VISIBLE else View.GONE
+        tuner.showHz = prefs.showHz
+        tuner.a4 = prefs.a4
+        tuner.byzantine = Byzantine.mode(prefs.scale) != null
+        refreshHeader()
         btnHold.visibility = if (prefs.showHold) View.VISIBLE else View.GONE
         transport.visibility = if (prefs.hideTransport) View.GONE else View.VISIBLE
         refreshBase()
         refreshTransport()
     }
 
-    /** Colours every bar, button and the graph from the theme and app colour. */
+    /** Overline (genre · genus) and the mode's name in large letters. */
+    private fun refreshHeader() {
+        val mode = Byzantine.mode(prefs.scale)
+        val parts = ArrayList<String>(2)
+        if (mode != null) {
+            mode.genreFor(prefs.genre)?.let { parts += genreName(it) }
+            parts += genusName(mode.genus)
+        } else {
+            parts += getString(R.string.european_one)
+            parts += "12-TET"
+        }
+        overline.text = caps(parts.joinToString(" · "))
+        titleView.text = Catalog.displayName(prefs.scale, english)
+        titleView.post { fitTitle() }
+    }
+
+    /** Greek capitals drop the accent (ΕΙΡΜΟΛΟΓΙΚΟ, not ΕΙΡΜΟΛΟΓΙΚΌ); the diaeresis stays (ΕΥΡΩΠΑΪΚΗ). */
+    private fun caps(s: String): String {
+        val bare = java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFD).replace("\u0301", "")
+        return java.text.Normalizer.normalize(bare.uppercase(Locale.ROOT), java.text.Normalizer.Form.NFC)
+    }
+
+    /** Long mode names (Πλ.Δ' εκ του Γα) shrink until they fit beside the menu button. */
+    private fun fitTitle() {
+        val box = findViewById<View>(R.id.titleBox)
+        val avail = box.width - box.paddingLeft - box.paddingRight - px(30f)
+        if (avail <= 0) return
+        val max = if (compact) 26f else 33f
+        val paint = android.graphics.Paint(titleView.paint)
+        val text = titleView.text.toString()
+        var size = max
+        val sp = resources.displayMetrics.scaledDensity
+        paint.textSize = size * sp
+        while (size > 18f && paint.measureText(text) > avail) { size -= 1f; paint.textSize = size * sp }
+        if (titleView.textSize != size * sp) titleView.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, size)
+    }
+
+    private fun genusName(g: Genus, short: Boolean = false) = getString(when (g) {
+        Genus.SOFT_CHROMATIC_NI -> if (short) R.string.genus_soft_short else R.string.genus_soft_chromatic
+        Genus.HARD_CHROMATIC_PA -> if (short) R.string.genus_hard_short else R.string.genus_hard_chromatic
+        Genus.ENHARMONIC_GA -> R.string.genus_enharmonic
+        else -> R.string.genus_diatonic
+    })
+
+    /**
+     * Places the floating controls: the dock at most 520 dp wide, the graph's centre above it,
+     * and the edge-swipe strip ending above the controls (so it never covers the +6 key).
+     */
+    private fun layoutOverlays() {
+        val box = findViewById<View>(R.id.graphBox)
+        val h = box.height
+        if (h == 0) return
+        // One-row dock on short screens needs more width than the two-row dock.
+        val want = minOf(box.width - px(24f), px(if (compact) 720f else 520f))
+        val lp = bottomStack.layoutParams
+        if (lp.width != want) { lp.width = want; box.post { bottomStack.layoutParams = lp } }
+        val dockTop = bottomStack.top + dock.top
+        graph.insetBottom = if (dock.visibility == View.VISIBLE) (h - dockTop).toFloat() else 0f
+        val firstTop = when {
+            transport.visibility == View.VISIBLE -> bottomStack.top + transport.top
+            dock.visibility == View.VISIBLE -> dockTop
+            else -> h
+        }
+        edge?.let { e ->
+            val elp = e.layoutParams as android.widget.FrameLayout.LayoutParams
+            val bottom = (h - firstTop).coerceAtLeast(0)
+            if (elp.bottomMargin != bottom) { elp.bottomMargin = bottom; box.post { e.layoutParams = elp } }
+        }
+    }
+
+    /** Short screens (phones in landscape): the tuner moves into the header and the dock is one row. */
+    private var compact = false
+
+    private fun applyCompact() {
+        val want = resources.configuration.screenHeightDp < 480
+        if (want == compact && tuner.parent != null) return
+        compact = want
+        val column = findViewById<LinearLayout>(R.id.column)
+        val topBar = findViewById<LinearLayout>(R.id.topBar)
+        (tuner.parent as? ViewGroup)?.removeView(tuner)
+        if (compact) {
+            topBar.addView(tuner, topBar.indexOfChild(findViewById(R.id.btnMenu)), LinearLayout.LayoutParams(px(330f), px(64f)).apply { marginEnd = px(10f) })
+        } else {
+            column.addView(tuner, column.indexOfChild(topBar) + 1, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(80f)).apply {
+                marginStart = px(14f); marginEnd = px(14f); bottomMargin = px(4f)
+            })
+        }
+        val actions = findViewById<LinearLayout>(R.id.actionRow)
+        dock.orientation = if (compact) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
+        findViewById<View>(R.id.stepRow).layoutParams = LinearLayout.LayoutParams(
+            if (compact) 0 else ViewGroup.LayoutParams.MATCH_PARENT, px(44f), if (compact) 1f else 0f)
+        actions.layoutParams = LinearLayout.LayoutParams(
+            if (compact) ViewGroup.LayoutParams.WRAP_CONTENT else ViewGroup.LayoutParams.MATCH_PARENT, px(if (compact) 44f else 46f)).apply {
+            if (compact) marginStart = px(8f) else topMargin = px(8f)
+        }
+        btnVoice.layoutParams = LinearLayout.LayoutParams(if (compact) ViewGroup.LayoutParams.WRAP_CONTENT else 0, ViewGroup.LayoutParams.MATCH_PARENT,
+            if (compact) 0f else 1f).apply { marginStart = px(8f) }
+        // Reset is icon-only in the one-row dock (its description still says what it does).
+        btnReset.text = if (compact) "" else getString(R.string.reset)
+        btnReset.iconPadding = if (compact) 0 else px(8f)
+        btnReset.setPadding(px(if (compact) 13f else 14f), 0, px(if (compact) 13f else 16f), 0)
+        layoutOverlays()
+        titleView.post { fitTitle() }
+    }
+
+    /** Colours, fonts and shapes of every control, from the theme and app colour. */
     private fun applyPalette() {
         val p = palette
-        val d = resources.displayMetrics.density
-        findViewById<View>(R.id.topBar).setBackgroundColor(p.bar)
-        findViewById<View>(R.id.bottomBar).setBackgroundColor(p.bar)
-        findViewById<View>(R.id.lineTop).setBackgroundColor(p.barLine)
-        findViewById<View>(R.id.lineBottom).setBackgroundColor(p.barLine)
-        findViewById<TextView>(R.id.title).setTextColor(p.accentText)
-        findViewById<View>(R.id.root).setBackgroundColor(p.bar)
-        findViewById<ImageButton>(R.id.btnMenu).apply {
-            imageTintList = android.content.res.ColorStateList.valueOf(p.accentText)
-            background = p.ripple(android.graphics.drawable.ShapeDrawable(android.graphics.drawable.shapes.OvalShape()))
+        val d = dpx
+        fun ripple(content: android.graphics.drawable.Drawable?, mask: android.graphics.drawable.Drawable? = null) =
+            android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(Colors.alpha(p.onSurface, 0.12f)), content, mask)
+        fun oval(fill: Int, stroke: Int) = android.graphics.drawable.GradientDrawable().apply {
+            shape = android.graphics.drawable.GradientDrawable.OVAL; setColor(fill); setStroke(d.toInt().coerceAtLeast(1), stroke)
         }
-        findViewById<View>(R.id.railLine).setBackgroundColor(p.outlineVariant)
+        findViewById<View>(R.id.root).setBackgroundColor(p.surface)
+        overline.setTextColor(p.muted)
+        titleView.setTextColor(p.onSurface)
+        findViewById<ImageView>(R.id.titleChevron).imageTintList = android.content.res.ColorStateList.valueOf(p.muted)
+        findViewById<View>(R.id.titleBox).background = ripple(null, p.mask(16f, d))
+        findViewById<ImageButton>(R.id.btnMenu).apply {
+            imageTintList = android.content.res.ColorStateList.valueOf(p.onSurface)
+            background = ripple(oval(Colors.over(p.soft, p.surface), p.line))
+        }
+        findViewById<View>(R.id.railLine).setBackgroundColor(p.line)
         findViewById<com.google.android.material.navigationrail.NavigationRailView>(R.id.mainRail).apply {
-            setBackgroundColor(p.bar)
+            setBackgroundColor(p.surface)
             HubActivity.styleRail(this, p, checkable = false)
         }
+        tuner.setPalette(p)
         graph.setPalette(p)
-        btnHold.background = p.ripple(p.mask(6f, d))
+
+        // Dock: a raised card with a hairline and a soft shadow.
+        dock.background = p.rounded(p.raised, 26f, d, stroke = p.line)
+        dock.elevation = 10 * d
+        dock.outlineSpotShadowColor = 0xFF000000.toInt()
+        dock.outlineAmbientShadowColor = 0xFF000000.toInt()
+        for (id in intArrayOf(R.id.btnDown1, R.id.btnDown6, R.id.btnUp6, R.id.btnUp1)) findViewById<TextView>(id).apply {
+            background = ripple(p.rounded(Colors.over(p.soft, p.raised), 16f, d, stroke = p.line))
+            setTextColor(p.accentOnSoft)
+            typeface = Fonts.ui(this@MainActivity, Fonts.BOLD)
+        }
+        baseDetails.background = ripple(null, p.mask(16f, d))
+        btnReset.apply {
+            backgroundTintList = android.content.res.ColorStateList.valueOf(Colors.over(p.soft, p.raised))
+            strokeColor = android.content.res.ColorStateList.valueOf(p.line)
+            strokeWidth = d.toInt().coerceAtLeast(1)
+            cornerRadius = px(16f)
+            setTextColor(p.onSurfaceVariant)
+            iconTint = android.content.res.ColorStateList.valueOf(p.onSurfaceVariant)
+            rippleColor = android.content.res.ColorStateList.valueOf(Colors.alpha(p.onSurface, 0.12f))
+            typeface = Fonts.ui(this@MainActivity, Fonts.SEMIBOLD)
+        }
+        btnVoice.apply {
+            backgroundTintList = android.content.res.ColorStateList.valueOf(p.primary)
+            cornerRadius = px(16f)
+            setTextColor(p.onPrimary)
+            iconTint = android.content.res.ColorStateList.valueOf(p.onPrimary)
+            rippleColor = android.content.res.ColorStateList.valueOf(Colors.alpha(p.onPrimary, 0.18f))
+            typeface = Fonts.ui(this@MainActivity, Fonts.BOLD)
+        }
+
+        // Recorder: a small floating pill.
+        transport.background = p.rounded(p.raised, 99f, d, stroke = p.line)
+        transport.elevation = 6 * d
         btnStop.imageTintList = android.content.res.ColorStateList.valueOf(p.stop)
         btnRecord.imageTintList = android.content.res.ColorStateList.valueOf(p.record)
         btnPlay.imageTintList = android.content.res.ColorStateList.valueOf(p.play)
         for (b in listOf(btnStop, btnRecord, btnPlay)) b.background = p.ripple(android.graphics.drawable.ShapeDrawable(android.graphics.drawable.shapes.OvalShape()))
-        val scaleStroke = Palette.blend(p.accent, p.bar, if (p.dark) 0.4f else 0.3f)
-        btnScale.background = p.chip(stroke = scaleStroke, dp = d)
-        btnScale.setTextColor(p.accentText)
-        btnLive.background = p.chip(stroke = scaleStroke, dp = d)
-        btnLive.setTextColor(p.accentText)
-        findViewById<TextView>(R.id.btnBaseVoice).apply {
-            background = p.chip(stroke = p.accent, fill = p.accentFill, pressed = p.accentFillPressed, dp = d)
-            setTextColor(p.accentOnFill)
-        }
-        btnReset.background = p.chip(dp = d)
-        btnReset.setTextColor(p.text)
-        for (id in intArrayOf(R.id.btnDown1, R.id.btnDown6, R.id.btnUp6, R.id.btnUp1)) {
-            findViewById<TextView>(id).apply { background = p.chip(dp = d); setTextColor(p.accentText) }
-        }
-        baseDetails.background = p.chip(stroke = p.infoFill, fill = p.infoFill, pressed = p.chipPressed, dp = d)
-        baseDetails.setTextColor(p.infoText)
+
+        btnLive.background = ripple(p.rounded(Colors.over(p.selBg, p.graphBg), 99f, d, stroke = p.selBorder))
+        btnLive.setTextColor(p.selFg)
+        btnLive.typeface = Fonts.ui(this, Fonts.SEMIBOLD)
+        btnHold.typeface = Fonts.ui(this, Fonts.BOLD)
+        applyCompact()
         refreshHold()
     }
 
@@ -322,6 +477,7 @@ class MainActivity : ThemedActivity() {
     private fun setupSwipeToMenu() {
         val d = resources.displayMetrics.density
         val edge = View(this).apply { contentDescription = getString(R.string.menu) }
+        this.edge = edge
         (graph.parent as android.widget.FrameLayout).addView(edge,
             android.widget.FrameLayout.LayoutParams((20 * d).toInt(), ViewGroup.LayoutParams.MATCH_PARENT, android.view.Gravity.END))
         edge.addOnLayoutChangeListener { v, _, top, _, bottom, _, _, _, _ ->
@@ -350,6 +506,19 @@ class MainActivity : ThemedActivity() {
             }
         })
         findViewById<View>(R.id.topBar).setOnTouchListener { v, e -> fling.onTouchEvent(e); if (e.action == android.view.MotionEvent.ACTION_UP) v.performClick(); true }
+        // A left swipe that starts on the mode's name opens the menu too (a tap still opens the scales).
+        var flung = false
+        val titleFling = android.view.GestureDetector(this, object : android.view.GestureDetector.SimpleOnGestureListener() {
+            override fun onDown(e: android.view.MotionEvent): Boolean { flung = false; return false }
+            override fun onFling(e1: android.view.MotionEvent?, e2: android.view.MotionEvent, vx: Float, vy: Float): Boolean {
+                if (e1 != null && e1.x - e2.x > 48 * d && kotlin.math.abs(vx) > kotlin.math.abs(vy) && !isWide()) { flung = true; openMenu() }
+                return flung
+            }
+        })
+        findViewById<View>(R.id.titleBox).setOnTouchListener { v, e ->
+            titleFling.onTouchEvent(e)
+            if (flung && e.actionMasked == android.view.MotionEvent.ACTION_UP) { v.isPressed = false; true } else false
+        }
     }
 
     private fun isWide() = resources.configuration.screenWidthDp >= 600
@@ -357,30 +526,32 @@ class MainActivity : ThemedActivity() {
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
         super.onConfigurationChanged(newConfig)
         applyNavMode()
+        applyCompact()
     }
 
     /** The side panel: the three destinations, then name, version and email pinned at the bottom. */
     private fun openMenu() {
         val p = palette
-        val d = resources.displayMetrics.density
-        fun px(v: Float) = (v * d).toInt()
+        val d = dpx
         val sheet = com.google.android.material.sidesheet.SideSheetDialog(this)
         val kit = Kit(this, p)
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(px(12f), px(20f), px(12f), px(12f))
+            setPadding(px(14f), px(28f), px(14f), px(14f))
             background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(p.surfaceContainerHigh)
+                setColor(p.raised)
+                setStroke(d.toInt().coerceAtLeast(1), p.line)
                 val r = 28 * d
                 cornerRadii = floatArrayOf(r, r, 0f, 0f, 0f, 0f, r, r)
             }
         }
+        content.addView(kit.overline(getString(R.string.menu)).apply { setPadding(px(10f), 0, px(10f), px(4f)) })
         content.addView(TextView(this).apply {
             setText(R.string.app_name)
-            typeface = Typeface.createFromAsset(assets, "fonts/GFSDidot.otf")
-            textSize = 22f
-            setTextColor(p.primaryText)
-            setPadding(px(16f), 0, px(16f), px(16f))
+            typeface = Fonts.display(this@MainActivity)
+            textSize = 26f
+            setTextColor(p.onSurface)
+            setPadding(px(10f), 0, px(10f), px(20f))
         })
         val items = listOf(
             Triple(R.drawable.ic_settings_tune, R.string.settings, R.string.nav_settings_desc) to HubActivity.PAGE_SETTINGS,
@@ -391,38 +562,59 @@ class MainActivity : ThemedActivity() {
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = android.view.Gravity.CENTER_VERTICAL
-                setPadding(px(16f), px(14f), px(16f), px(14f))
-                background = p.ripple(p.mask(28f, d))
-                minimumHeight = px(56f)
+                setPadding(px(10f), px(10f), px(12f), px(10f))
+                background = p.ripple(p.mask(18f, d))
+                minimumHeight = px(60f)
                 setOnClickListener { sheet.dismiss(); openHub(page) }
             }
-            row.addView(kit.icon(t.first, p.onSurfaceVariant), LinearLayout.LayoutParams(px(24f), px(24f)).apply { marginEnd = px(16f) })
+            row.addView(android.widget.FrameLayout(this).apply {
+                background = p.rounded(Colors.over(p.soft, p.raised), 14f, d, stroke = p.line)
+                addView(kit.icon(t.first, p.onSurface), android.widget.FrameLayout.LayoutParams(px(20f), px(20f), android.view.Gravity.CENTER))
+            }, LinearLayout.LayoutParams(px(42f), px(42f)).apply { marginEnd = px(14f) })
             val texts = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-            texts.addView(kit.titleText(getString(t.second)))
+            texts.addView(kit.titleText(getString(t.second)).apply { textSize = 15f })
             texts.addView(kit.bodyText(getString(t.third)))
             row.addView(texts)
-            content.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            content.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = px(2f) })
         }
         content.addView(View(this), LinearLayout.LayoutParams(1, 0, 1f))
-        content.addView(View(this).apply { setBackgroundColor(p.outlineVariant) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1).apply {
-            setMargins(px(16f), 0, px(16f), px(8f))
+        content.addView(View(this).apply { setBackgroundColor(p.line) }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1).apply {
+            setMargins(px(10f), 0, px(10f), px(6f))
         })
         val version = packageManager.getPackageInfo(packageName, 0).versionName ?: ""
-        content.addView(kit.bodyText(HubActivity.DEVELOPER).apply { setPadding(px(16f), px(4f), px(16f), 0) })
-        content.addView(kit.bodyText(getString(R.string.version_only, version)).apply { setPadding(px(16f), 0, px(16f), px(4f)) })
         content.addView(LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = android.view.Gravity.CENTER_VERTICAL
-            setPadding(px(16f), px(10f), px(16f), px(10f))
-            background = p.ripple(p.mask(20f, d))
-            addView(kit.icon(R.drawable.ic_mail, p.primaryText), LinearLayout.LayoutParams(px(18f), px(18f)).apply { marginEnd = px(10f) })
-            addView(TextView(this@MainActivity).apply { setText(R.string.feedback); textSize = 13f; setTextColor(p.primaryText) })
-            setOnClickListener { HubActivity.sendFeedback(this@MainActivity, version) }
+            setPadding(px(10f), 0, 0, 0)
+            addView(TextView(this@MainActivity).apply {
+                text = "v$version · ${HubActivity.DEVELOPER}"
+                textSize = 11.5f
+                setTextColor(p.muted)
+            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            addView(LinearLayout(this@MainActivity).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = android.view.Gravity.CENTER_VERTICAL
+                setPadding(px(10f), px(10f), px(10f), px(10f))
+                background = p.ripple(p.mask(16f, d))
+                contentDescription = getString(R.string.feedback)
+                addView(kit.icon(R.drawable.ic_mail, p.primaryText), LinearLayout.LayoutParams(px(16f), px(16f)).apply { marginEnd = px(6f) })
+                addView(TextView(this@MainActivity).apply {
+                    setText(R.string.email_short); textSize = 12.5f; setTextColor(p.primaryText); typeface = Fonts.ui(this@MainActivity, Fonts.SEMIBOLD)
+                })
+                setOnClickListener { HubActivity.sendFeedback(this@MainActivity, version) }
+            })
         })
-        sheet.setContentView(content)
+        // Scrolls on short screens; on tall ones the footer stays at the bottom.
+        val scroller = android.widget.ScrollView(this).apply {
+            isFillViewport = true
+            background = content.background
+            content.background = null
+            addView(content)
+        }
+        sheet.setContentView(scroller)
         sheet.show()
         // Let our rounded panel show instead of the sheet's default square background.
-        (content.parent as? View)?.background = null
+        (scroller.parent as? View)?.background = null
     }
 
     private fun genreName(g: Genre) = getString(when (g) {
@@ -433,77 +625,119 @@ class MainActivity : ThemedActivity() {
 
     private val english get() = prefs.language == Lang.EN
 
-    /** Text of the scale button: the mode (in English when the app is) and its genre, if it has one. */
-    private fun scaleLabel(): String {
-        val name = Catalog.displayName(prefs.scale, english)
-        val genre = Byzantine.mode(prefs.scale)?.genreFor(prefs.genre) ?: return name
-        return name + "\n" + genreName(genre)
-    }
-
     /**
-     * The scale list with three tabs: Ειρμολογικό / Στιχηραρικό / Παπαδικό. A tab only changes the
-     * list; tapping a scale applies it with that tab's genre. The tick marks the scale in use only
-     * on its own genre's tab (modes without genre forms are the same on every tab).
+     * The scale picker, a bottom sheet: three genre tabs (Ειρμολογικό / Στιχηραρικό / Παπαδικό),
+     * the Byzantine modes, then the European scales. A tab only changes the list; tapping a scale
+     * applies it with that tab's genre. The tick marks the scale in use only on its own genre's
+     * tab (modes without genre forms are the same on every tab).
      */
     private fun pickScale() {
         val p = palette
         val kit = Kit(this, p)
-        val d = resources.displayMetrics.density
-        fun px(v: Float) = (v * d).toInt()
+        val d = dpx
         val names = Catalog.visibleList(prefs.european)
+        val byzantine = names.filter { Catalog.isByzantine(it) }
+        val european = names.filter { !Catalog.isByzantine(it) }
         val genres = Genre.entries
         val currentGenre = Byzantine.mode(prefs.scale)?.genreFor(prefs.genre)
         var tab = currentGenre ?: prefs.genre
-        val head = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(px(8f), 0, px(8f), 0) }
-        val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(px(8f), 0, px(8f), px(4f)) }
-        val scroll = android.widget.ScrollView(this).apply { addView(list) }
-        lateinit var dlg: androidx.appcompat.app.AlertDialog
+        val sheet = com.google.android.material.bottomsheet.BottomSheetDialog(this)
+
+        val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(px(14f), px(10f), px(14f), px(20f)) }
+        content.addView(View(this).apply { background = p.rounded(Colors.alpha(p.muted, 0.5f), 2f, d) },
+            LinearLayout.LayoutParams(px(40f), px(4f)).apply { gravity = android.view.Gravity.CENTER_HORIZONTAL; bottomMargin = px(12f) })
+        content.addView(TextView(this).apply {
+            setText(R.string.scale)
+            typeface = Fonts.display(this@MainActivity)
+            textSize = 29f
+            setTextColor(p.onSurface)
+            setPadding(px(6f), 0, px(6f), px(12f))
+        })
+        val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+
+        fun row(name: String, right: String, current: Boolean, onClick: () -> Unit) = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            setPadding(px(12f), px(7f), px(14f), px(7f))
+            minimumHeight = px(38f)
+            background = android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf(Colors.alpha(p.onSurface, 0.12f)),
+                if (current) p.rounded(Colors.over(p.selBg, p.raised), 16f, d, stroke = p.selBorder) else null, p.mask(16f, d))
+            contentDescription = "$name, $right" + if (current) " ✓" else ""
+            isSelected = current
+            addView(kit.icon(R.drawable.ic_check, p.accentOnSoft).apply { visibility = if (current) View.VISIBLE else View.INVISIBLE },
+                LinearLayout.LayoutParams(px(18f), px(18f)).apply { marginEnd = px(12f) })
+            addView(TextView(this@MainActivity).apply {
+                text = name
+                textSize = 15f
+                typeface = Fonts.ui(this@MainActivity, Fonts.SEMIBOLD)
+                setTextColor(if (current) p.selFg else p.onSurface)
+                isSingleLine = true
+                ellipsize = android.text.TextUtils.TruncateAt.END
+            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            addView(TextView(this@MainActivity).apply {
+                text = right
+                textSize = 11f
+                letterSpacing = 0.02f
+                typeface = Fonts.ui(this@MainActivity, Fonts.SEMIBOLD)
+                setTextColor(p.muted)
+                setPadding(px(8f), 0, 0, 0)
+            })
+            setOnClickListener { onClick() }
+        }
+
+        fun group(title: Int) = list.addView(kit.overline(getString(title)).apply { setPadding(px(12f), px(12f), px(12f), px(6f)) })
 
         fun fill() {
             list.removeAllViews()
-            var selectedRow: View? = null
-            for (name in names) {
-                val mode = Byzantine.mode(name)
-                val hasGenres = !mode?.genres.isNullOrEmpty()
+            if (byzantine.isNotEmpty()) group(R.string.byzantine_modes)
+            for (name in byzantine) {
+                val mode = Byzantine.mode(name) ?: continue
+                val hasGenres = mode.genres.isNotEmpty()
                 val isCurrent = name == prefs.scale && (!hasGenres || currentGenre == tab)
-                val row = LinearLayout(this).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    gravity = android.view.Gravity.CENTER_VERTICAL
-                    // Compact rows so all modes fit on screen without scrolling.
-                    setPadding(px(12f), px(5f), px(12f), px(5f))
-                    minimumHeight = px(36f)
-                    background = android.graphics.drawable.RippleDrawable(
-                        android.content.res.ColorStateList.valueOf(Colors.alpha(p.onSurface, 0.12f)),
-                        if (isCurrent) p.rounded(p.secondaryContainer, 16f, d) else null, p.mask(16f, d))
-                    contentDescription = Catalog.displayName(name, english) + if (isCurrent) " ✓" else ""
-                    setOnClickListener {
-                        prefs.scale = name
-                        if (hasGenres) prefs.genreName = tab.name
-                        applySettings()
-                        dlg.dismiss()
-                    }
-                }
-                row.addView(kit.icon(R.drawable.ic_check, p.onSecondaryContainer).apply {
-                    visibility = if (isCurrent) View.VISIBLE else View.INVISIBLE
-                }, LinearLayout.LayoutParams(px(20f), px(20f)).apply { marginEnd = px(12f) })
-                row.addView(kit.titleText(Catalog.displayName(name, english)).apply {
-                    setTextColor(if (isCurrent) p.onSecondaryContainer else p.onSurface)
-                    textSize = 15f
-                })
-                list.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = px(1f) })
-                if (isCurrent) selectedRow = row
+                list.addView(row(Catalog.displayName(name, english), genusName(mode.genus, short = true), isCurrent) {
+                    prefs.scale = name
+                    if (hasGenres) prefs.genreName = tab.name
+                    applySettings()
+                    sheet.dismiss()
+                }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = px(2f) })
             }
-            selectedRow?.let { r -> scroll.post { scroll.scrollTo(0, (r.top - px(80f)).coerceAtLeast(0)) } }
+            if (european.isNotEmpty()) group(R.string.european_group)
+            for (name in european) {
+                list.addView(row(name, "12-TET", name == prefs.scale) {
+                    prefs.scale = name
+                    applySettings()
+                    sheet.dismiss()
+                }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = px(2f) })
+            }
         }
 
-        kit.segmentedRow(head, "", null, genres.map { genreName(it) }, genres.indexOf(tab)) { i ->
+        if (byzantine.isNotEmpty()) content.addView(kit.pillTabs(genres.map { genreName(it) }, genres.indexOf(tab)) { i ->
             tab = genres[i]
             fill()
-        }
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = px(4f) })
         fill()
-        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; addView(head); addView(scroll) }
-        dlg = dialog().setTitle(R.string.scale).setView(box).setNegativeButton(android.R.string.cancel, null).show()
-        style(dlg)
+        content.addView(list)
+        val scroll = androidx.core.widget.NestedScrollView(this).apply {
+            addView(content)
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(p.raised)
+                setStroke(d.toInt().coerceAtLeast(1), p.line)
+                val r = 30 * d
+                cornerRadii = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f)
+            }
+        }
+        sheet.setContentView(scroll)
+        sheet.behavior.state = com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED
+        sheet.behavior.skipCollapsed = true
+        sheet.show()
+        (scroll.parent as? View)?.background = null
+        // The navigation bar continues the sheet's colour.
+        sheet.window?.let { w ->
+            @Suppress("DEPRECATION")
+            w.navigationBarColor = p.raised
+            androidx.core.view.WindowCompat.getInsetsController(w, w.decorView).isAppearanceLightNavigationBars = !p.dark
+        }
     }
 
     // --- base (Ni) ------------------------------------------------------------------------
@@ -516,12 +750,24 @@ class MainActivity : ThemedActivity() {
 
     private fun refreshBase() {
         val byz = Byzantine.mode(prefs.scale) != null
-        baseControls.visibility = if (byz) View.VISIBLE else View.GONE
+        dock.visibility = if (byz) View.VISIBLE else View.GONE
         val o = prefs.niOffset
         val hz = Byzantine.NI_NATURAL_HZ * 2.0.pow(o / 72.0)
-        baseDetails.text = String.format(Locale.US, "ΝΗ %+dμ\n%.1f Hz", o, hz)
+        val top = String.format(Locale.US, "ΝΗ %+dμ", o)
+        val bottom = String.format(Locale.US, "%.1f Hz", hz)
+        val p = palette
+        baseDetails.text = android.text.SpannableStringBuilder().apply {
+            append(top, android.text.style.TypefaceSpan(Fonts.ui(this@MainActivity, Fonts.BOLD)), 0)
+            setSpan(android.text.style.ForegroundColorSpan(p.onSurface), 0, length, 0)
+            append("\n")
+            val start = length
+            append(bottom)
+            setSpan(android.text.style.AbsoluteSizeSpan(11, true), start, length, 0)
+            setSpan(android.text.style.ForegroundColorSpan(p.muted), start, length, 0)
+            setSpan(android.text.style.TypefaceSpan(Fonts.ui(this@MainActivity, Fonts.MEDIUM)), start, length, 0)
+        }
         btnReset.isEnabled = o != 0
-        btnReset.alpha = if (o != 0) 1f else 0.4f
+        btnReset.alpha = if (o != 0) 1f else 0.45f
     }
 
     /** Moves Ni by whole moria so that the mode's base lands on the note being sung now. */
@@ -552,8 +798,13 @@ class MainActivity : ThemedActivity() {
 
     private fun refreshHold() {
         val on = graph.held
+        val p = palette
         btnHold.isActivated = on
-        btnHold.setTextColor(if (on) palette.accentText else palette.hold)
+        btnHold.background = android.graphics.drawable.RippleDrawable(
+            android.content.res.ColorStateList.valueOf(Colors.alpha(p.onSurface, 0.12f)),
+            if (on) p.rounded(Colors.over(p.selBg, p.graphBg), 99f, dpx, stroke = p.selBorder)
+            else p.rounded(Colors.over(p.soft, p.graphBg), 99f, dpx, stroke = p.line), null)
+        btnHold.setTextColor(if (on) p.selFg else p.hold)
     }
 
     private fun showLive() {

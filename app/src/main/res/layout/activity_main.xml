@@ -1,208 +1,303 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Colours are applied at runtime from the theme palette (Theme.kt). -->
+<!-- Main screen. Colours, fonts and shapes are applied in MainActivity.applyPalette(). -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:fitsSystemWindows="true"
     android:orientation="horizontal">
 
-<LinearLayout
-    android:id="@+id/column"
-    android:layout_width="0dp"
-    android:layout_height="match_parent"
-    android:layout_weight="1"
-    android:orientation="vertical">
-
     <LinearLayout
-        android:id="@+id/topBar"
-        android:layout_width="match_parent"
-        android:layout_height="46dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingLeft="16dp"
-        android:paddingRight="4dp">
+        android:id="@+id/column"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:orientation="vertical">
 
-        <TextView
-            android:id="@+id/title"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:ellipsize="end"
-            android:letterSpacing="0.03"
-            android:singleLine="true"
-            android:text="@string/app_name"
-            android:textSize="20dp" />
-
-        <ImageButton
-            android:id="@+id/btnMenu"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:contentDescription="@string/menu"
-            android:padding="12dp"
-            android:scaleType="fitCenter"
-            android:src="@drawable/ic_menu" />
-    </LinearLayout>
-
-    <View
-        android:id="@+id/lineTop"
-        android:layout_width="match_parent"
-        android:layout_height="1dp" />
-
-    <FrameLayout
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1">
-
-        <app.pitchmonitor.byz.PitchView
-            android:id="@+id/graph"
+        <!-- Header: genre · genus, the mode (tap to choose the scale), the menu. -->
+        <LinearLayout
+            android:id="@+id/topBar"
             android:layout_width="match_parent"
-            android:layout_height="match_parent" />
-
-        <TextView
-            android:id="@+id/btnHold"
-            android:layout_width="wrap_content"
-            android:layout_height="38dp"
-            android:layout_gravity="top|end"
-            android:layout_marginTop="4dp"
-            android:layout_marginEnd="8dp"
-            android:gravity="center"
-            android:paddingLeft="6dp"
-            android:paddingRight="6dp"
-            android:text="@string/hold"
-            android:textSize="16dp" />
-
-        <TextView
-            android:id="@+id/btnLive"
-            android:layout_width="wrap_content"
-            android:layout_height="34dp"
-            android:layout_gravity="top|center_horizontal"
-            android:layout_marginTop="64dp"
-            android:gravity="center"
-            android:paddingLeft="14dp"
-            android:paddingRight="14dp"
-            android:text="@string/back_to_live"
-            android:textSize="13dp"
-            android:visibility="gone" />
-
-        <LinearLayout
-            android:id="@+id/transport"
-            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_gravity="bottom|center_horizontal"
-            android:orientation="horizontal">
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="10dp"
+            android:paddingTop="6dp"
+            android:paddingEnd="14dp"
+            android:paddingBottom="8dp">
 
-            <ImageButton
-                android:id="@+id/btnStop"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:contentDescription="Stop"
-                android:src="@drawable/ic_stop" />
-
-            <ImageButton
-                android:id="@+id/btnRecord"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:contentDescription="Record"
-                android:src="@drawable/ic_record" />
-
-            <ImageButton
-                android:id="@+id/btnPlay"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:contentDescription="Play"
-                android:src="@drawable/ic_play" />
-        </LinearLayout>
-    </FrameLayout>
-
-    <View
-        android:id="@+id/lineBottom"
-        android:layout_width="match_parent"
-        android:layout_height="1dp" />
-
-    <LinearLayout
-        android:id="@+id/bottomBar"
-        android:layout_width="match_parent"
-        android:layout_height="60dp"
-        android:orientation="horizontal"
-        android:paddingLeft="4dp"
-        android:paddingTop="7dp"
-        android:paddingRight="4dp"
-        android:paddingBottom="7dp">
-
-        <TextView
-            android:id="@+id/btnScale"
-            style="@style/Chip"
-            android:layout_weight="2.3"
-            android:ellipsize="end"
-            android:maxLines="2"
-            android:paddingLeft="4dp"
-            android:paddingRight="4dp"
-            android:textSize="12dp" />
-
-        <LinearLayout
-            android:id="@+id/baseControls"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="8.1"
-            android:orientation="horizontal">
-
-            <TextView
-                android:id="@+id/btnBaseVoice"
-                style="@style/Chip"
-                android:layout_weight="1.45"
-                android:contentDescription="Base = voice"
-                android:maxLines="2"
-                android:text="@string/base_voice"
-                android:textSize="11dp" />
-
-            <TextView
-                android:id="@+id/btnBaseReset"
-                style="@style/Chip"
-                android:layout_weight="1.6"
-                android:contentDescription="Back to the natural base"
-                android:text="@string/reset"
-                android:textSize="12dp" />
-
-            <TextView
-                android:id="@+id/btnDown1"
-                style="@style/Chip.Step"
-                android:contentDescription="Down 1 moria"
-                android:text="−1" />
-
-            <TextView
-                android:id="@+id/btnDown6"
-                style="@style/Chip.Step"
-                android:contentDescription="Down 6 moria"
-                android:text="−6" />
-
-            <TextView
-                android:id="@+id/baseDetails"
-            android:clickable="true"
-            android:focusable="true"
-            android:contentDescription="@string/base_reset_hint"
+            <LinearLayout
+                android:id="@+id/titleBox"
                 android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_marginLeft="2dp"
-                android:layout_marginRight="2dp"
-                android:layout_weight="1.4"
-                android:gravity="center"
-                android:textSize="10.5dp" />
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:clickable="true"
+                android:focusable="true"
+                android:orientation="vertical"
+                android:paddingStart="8dp"
+                android:paddingTop="4dp"
+                android:paddingEnd="8dp"
+                android:paddingBottom="4dp">
 
-            <TextView
-                android:id="@+id/btnUp6"
-                style="@style/Chip.Step"
-                android:contentDescription="Up 6 moria"
-                android:text="+6" />
+                <TextView
+                    android:id="@+id/overline"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:letterSpacing="0.16"
+                    android:singleLine="true"
+                    android:textSize="10.5sp" />
 
-            <TextView
-                android:id="@+id/btnUp1"
-                style="@style/Chip.Step"
-                android:contentDescription="Up 1 moria"
-                android:text="+1" />
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/title"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:includeFontPadding="false"
+                        android:paddingTop="2dp"
+                        android:singleLine="true"
+                        android:textSize="33sp" />
+
+                    <ImageView
+                        android:id="@+id/titleChevron"
+                        android:layout_width="22dp"
+                        android:layout_height="22dp"
+                        android:layout_marginStart="6dp"
+                        android:importantForAccessibility="no"
+                        android:rotation="180"
+                        android:src="@drawable/ic_chevron" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <ImageButton
+                android:id="@+id/btnMenu"
+                android:layout_width="42dp"
+                android:layout_height="42dp"
+                android:contentDescription="@string/menu"
+                android:padding="10dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_menu" />
         </LinearLayout>
+
+        <app.pitchmonitor.byz.TunerView
+            android:id="@+id/tuner"
+            android:layout_width="match_parent"
+            android:layout_height="80dp"
+            android:layout_marginStart="14dp"
+            android:layout_marginEnd="14dp"
+            android:layout_marginBottom="4dp" />
+
+        <FrameLayout
+            android:id="@+id/graphBox"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1">
+
+            <app.pitchmonitor.byz.PitchView
+                android:id="@+id/graph"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="top"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:padding="10dp">
+
+                <View
+                    android:layout_width="0dp"
+                    android:layout_height="1dp"
+                    android:layout_weight="1" />
+
+                <TextView
+                    android:id="@+id/btnLive"
+                    android:layout_width="wrap_content"
+                    android:layout_height="34dp"
+                    android:gravity="center"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
+                    android:text="@string/back_to_live"
+                    android:textSize="13sp"
+                    android:visibility="gone" />
+
+                <View
+                    android:layout_width="0dp"
+                    android:layout_height="1dp"
+                    android:layout_weight="1" />
+
+                <TextView
+                    android:id="@+id/btnHold"
+                    android:layout_width="wrap_content"
+                    android:layout_height="32dp"
+                    android:gravity="center"
+                    android:letterSpacing="0.12"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
+                    android:text="@string/hold"
+                    android:textSize="11sp" />
+            </LinearLayout>
+
+            <!-- Floating controls: recorder, then the base dock (Byzantine modes only). -->
+            <LinearLayout
+                android:id="@+id/bottomStack"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="bottom|center_horizontal"
+                android:layout_marginStart="12dp"
+                android:layout_marginEnd="12dp"
+                android:layout_marginBottom="16dp"
+                android:clipChildren="false"
+                android:clipToPadding="false"
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:id="@+id/transport"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="end"
+                    android:layout_marginBottom="10dp"
+                    android:orientation="horizontal"
+                    android:padding="3dp">
+
+                    <ImageButton
+                        android:id="@+id/btnStop"
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:contentDescription="@string/stop"
+                        android:padding="11dp"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/ic_stop" />
+
+                    <ImageButton
+                        android:id="@+id/btnRecord"
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:contentDescription="@string/record"
+                        android:padding="11dp"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/ic_record" />
+
+                    <ImageButton
+                        android:id="@+id/btnPlay"
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:contentDescription="@string/play"
+                        android:padding="11dp"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/ic_play" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/dock"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="10dp">
+
+                    <LinearLayout
+                        android:id="@+id/stepRow"
+                        android:layout_width="match_parent"
+                        android:layout_height="44dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/btnDown6"
+                            style="@style/Key"
+                            android:contentDescription="@string/down_6"
+                            android:text="−6" />
+
+                        <TextView
+                            android:id="@+id/btnDown1"
+                            style="@style/Key"
+                            android:layout_marginStart="6dp"
+                            android:contentDescription="@string/down_1"
+                            android:text="−1" />
+
+                        <TextView
+                            android:id="@+id/baseDetails"
+                            android:layout_width="0dp"
+                            android:layout_height="match_parent"
+                            android:layout_marginStart="6dp"
+                            android:layout_marginEnd="6dp"
+                            android:layout_weight="1"
+                            android:clickable="true"
+                            android:contentDescription="@string/base_reset_hint"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:lineSpacingMultiplier="1.05"
+                            android:textSize="14sp" />
+
+                        <TextView
+                            android:id="@+id/btnUp1"
+                            style="@style/Key"
+                            android:layout_marginEnd="6dp"
+                            android:contentDescription="@string/up_1"
+                            android:text="+1" />
+
+                        <TextView
+                            android:id="@+id/btnUp6"
+                            style="@style/Key"
+                            android:contentDescription="@string/up_6"
+                            android:text="+6" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/actionRow"
+                        android:layout_width="match_parent"
+                        android:layout_height="46dp"
+                        android:layout_marginTop="8dp"
+                        android:orientation="horizontal">
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnBaseReset"
+                            android:layout_width="wrap_content"
+                            android:layout_height="match_parent"
+                            android:contentDescription="@string/reset_base_desc"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:minWidth="0dp"
+                            android:paddingStart="14dp"
+                            android:paddingEnd="16dp"
+                            android:singleLine="true"
+                            android:text="@string/reset"
+                            android:textAllCaps="false"
+                            android:textSize="13.5sp"
+                            app:icon="@drawable/ic_restore"
+                            app:iconGravity="textStart"
+                            app:iconPadding="8dp"
+                            app:iconSize="18dp" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnBaseVoice"
+                            android:layout_width="0dp"
+                            android:layout_height="match_parent"
+                            android:layout_marginStart="8dp"
+                            android:layout_weight="1"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:paddingStart="12dp"
+                            android:paddingEnd="12dp"
+                            android:singleLine="true"
+                            android:text="@string/base_voice_one"
+                            android:textAllCaps="false"
+                            android:textSize="14sp"
+                            app:icon="@drawable/ic_mic"
+                            app:iconGravity="textStart"
+                            app:iconPadding="8dp"
+                            app:iconSize="20dp" />
+                    </LinearLayout>
+                </LinearLayout>
+            </LinearLayout>
+        </FrameLayout>
     </LinearLayout>
-</LinearLayout>
 
     <!-- Wide screens (600 dp and up): permanent navigation rail on the right. -->
     <View

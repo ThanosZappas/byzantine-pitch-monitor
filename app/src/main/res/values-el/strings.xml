@@ -4,8 +4,27 @@
     <string name="settings">Ρυθμίσεις</string>
     <string name="scale">Κλίμακα</string>
     <string name="hold">ΠΑΥΣΗ</string>
-    <string name="base_voice">Βάση =\nφωνή</string>
     <string name="reset">Επαναφορά</string>
+    <string name="base_voice_one">Βάση = φωνή</string>
+    <string name="reset_base_desc">Επιστροφή στη φυσική βάση</string>
+    <string name="down_6">Κάτω 6 μόρια</string>
+    <string name="down_1">Κάτω 1 μόριο</string>
+    <string name="up_1">Πάνω 1 μόριο</string>
+    <string name="up_6">Πάνω 6 μόρια</string>
+    <string name="stop">Διακοπή</string>
+    <string name="record">Εγγραφή</string>
+    <string name="play">Αναπαραγωγή</string>
+    <string name="choose_scale">Επιλογή κλίμακας</string>
+    <string name="tuner_silent">Τραγουδήστε για να δείτε τον τόνο</string>
+    <string name="genus_diatonic">Διατονικό</string>
+    <string name="genus_soft_chromatic">Μαλακό χρωματικό</string>
+    <string name="genus_hard_chromatic">Σκληρό χρωματικό</string>
+    <string name="genus_enharmonic">Εναρμόνιο</string>
+    <string name="genus_soft_short">Μαλακό χρωμ.</string>
+    <string name="genus_hard_short">Σκληρό χρωμ.</string>
+    <string name="european_one">Ευρωπαϊκή</string>
+    <string name="byzantine_modes">Βυζαντινοί ήχοι</string>
+    <string name="european_group">Ευρωπαϊκές</string>
     <string name="base_reset_hint">Βάση: πατήστε για επιστροφή στη φυσική βάση</string>
     <string name="back_to_live">✕  Επιστροφή σε ζωντανό</string>
     <string name="mic_needed">Χρειάζεται το μικρόφωνο για να δείξει τον τόνο σας</string>
@@ -115,7 +134,6 @@
     <string name="menu">Μενού</string>
     <string name="back">Πίσω</string>
     <string name="email_short">Email</string>
-    <string name="version_only">Έκδοση %1$s</string>
     <string name="reset_confirm">Επαναφορά όλων των ρυθμίσεων; Οι ηχογραφήσεις και η θέση της βάσης μένουν.</string>
     <string name="nav_settings_desc">Ανίχνευση, προβολή, κουρδιστήρι, ρυθμός</string>
     <string name="nav_appearance_desc">Θέμα, χρώμα εφαρμογής, χρώματα γραφήματος</string>
@@ -135,8 +153,6 @@
     <string name="bpm_desc">Χρόνοι ανά λεπτό για τις γραμμές και το αναβόσβημα.</string>
     <string name="btn_hold">Κουμπί ΠΑΥΣΗ</string>
     <string name="btn_hold_desc">Παγώνει το γράφημα για να δείτε πίσω.</string>
-    <string name="btn_scale">Κουμπί κλίμακας</string>
-    <string name="btn_scale_desc">Το όνομα της κλίμακας στην κάτω μπάρα.</string>
     <string name="btn_transport">Εγγραφή, αναπαραγωγή, διακοπή</string>
     <string name="btn_transport_desc">Κουμπιά στο κάτω μέρος του γραφήματος.</string>
     <string name="sec_notes">Φθόγγοι και κλίμακες</string>
@@ -153,9 +169,9 @@
     <string name="transpose_shift">Επιπλέον μεταφορά (ημιτόνια)</string>
     <string name="language_desc">Γλώσσα της εφαρμογής, ανεξάρτητα από το κινητό.</string>
     <string name="theme_system_desc">Ανοιχτό ή σκούρο, όπως το κινητό</string>
-    <string name="theme_dark_desc">Ζεστές σκούρες μπάρες, μαύρο γράφημα</string>
+    <string name="theme_dark_desc">Βαθύ μπλε της νύχτας, ξεκούραστο στο μάτι</string>
     <string name="theme_black_desc">Καθαρό μαύρο, εξοικονόμηση σε OLED</string>
-    <string name="theme_light_desc">Λευκό γράφημα, ανοιχτές μπάρες</string>
+    <string name="theme_light_desc">Δροσερό λευκό με βαθύ μπλε κείμενο</string>
     <string name="theme_parchment_desc">Ζεστά χρώματα χαρτιού</string>
     <string name="app_colour_desc">Για τίτλο, κουμπιά, διακόπτες και επισημάνσεις. Σκουραίνει όπου χρειάζεται για αντίθεση.</string>
     <string name="graph_colours">Χρώματα γραφήματος</string>

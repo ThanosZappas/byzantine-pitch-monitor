@@ -221,14 +221,14 @@ class Palette private constructor(private val base: Base, val accent: Int) {
                     intArrayOf(tonic, deg, deg, deg, deg, deg, deg, semi), chrom(tonic, deg, deg, semi))
             }
             else -> {
-                // Follow the app colour: the base line takes its hue (dominants a paler tint), and
-                // the trace the opposite hue, so the voice stands apart from the lines.
-                val tonic = Colors.ensure(Colors.blend(accent, bg, 0.1f), Colors.AA_UI, bg)
-                val dominant = Colors.blend(accent, bg, 0.55f)
+                // Follow the app colour: the voice is drawn in it at full strength; the base line
+                // takes a softer tint of it (with a glow) and the dominants a paler one.
+                val tonic = Colors.blend(accent, bg, 0.45f)
+                val dominant = Colors.blend(accent, bg, 0.72f)
                 val natural = Colors.blend(base.onSurface, bg, if (dark) 0.86f else 0.84f)
                 val semi = Colors.blend(base.onSurface, bg, if (dark) 0.93f else 0.92f)
                 val scale = intArrayOf(tonic, natural, natural, natural, natural, natural, natural, semi)
-                val trace = Colors.complement(accent, if (dark) 0.6f else 0.8f, if (dark) 1f else 0.85f) ?: base.defaultPitch
+                val trace = if (dark) Colors.blend(accent, 0xFFFFFFFF.toInt(), 0.12f) else primary
                 GraphColors(Colors.ensure(trace, Colors.AA_UI, bg), base.defaultBeats, Colors.blend(accent, bg, 0.3f),
                     scale, chrom(tonic, dominant, natural, semi))
             }

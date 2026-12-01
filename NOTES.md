@@ -166,6 +166,16 @@ Serif Display). Checked on the Xiaomi in dark and light, Greek and English, port
   joined buttons, chips with a tinted selected state, value pills, footer "v1.0.0 · Athanasios
   Zappas" with an Email link.
 
+## 1.0.1 (2026-12-01)
+
+- **App icon**: the lyre in navy on cool white; the dev build has the same icon with a DEV badge.
+- **Voice and tuner follow the app colour** (App colour graph scheme): the trace, the tuner's
+  needle and in-tune text use the app colour; the base line is a softer tint with a glow.
+  (1.0.0 drew the trace in the opposite hue, e.g. gold for blue.)
+- **European tuner shows sharps**: it snaps to every semitone, so a voice between two scale notes
+  shows the lower one with ♯ (F♯ / Fa♯ / ΓΑ♯ between F and G in C Major). Scale notes keep the
+  scale's spelling (B♭ in F Major).
+
 ## Verification (Xiaomi M2007J3SG, MIUI, 2026-11-23)
 
 Compared on the phone with the owner's 1.6.0 screenshots:

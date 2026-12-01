@@ -339,6 +339,26 @@ class WesternGrid(
         }
         return out
     }
+
+    /**
+     * The tuner snaps to every semitone, not only the scale's notes: a voice between two scale
+     * notes shows the lower one with a sharp (F♯ between F and G in C Major). Scale notes keep the
+     * scale's own spelling.
+     */
+    override fun tunerLines(low: Double, high: Double): List<GridLine> {
+        val out = ArrayList<GridLine>()
+        val shift = -transpose * 100.0 + ref
+        val first = kotlin.math.ceil((low - shift) / 100.0).toInt() + 69
+        val last = floor((high - shift) / 100.0).toInt() + 69
+        for (written in first..last) {
+            val pc = Math.floorMod(written, 12)
+            val d = if (scale.kind == ScaleKind.CHROMATIC) -1 else scale.degreeOf(pc)
+            val (l, a) = if (d >= 0) scale.spell(d) else Names.chromatic(pc, flats = false)
+            val n = nameOf(l, a, written)
+            out += GridLine((written - 69) * 100.0 + shift, n, n, 0, 0.7f, labels.normal, false)
+        }
+        return out
+    }
 }
 
 /** Every scale name in the picker, in display order, and which ones are visible. */

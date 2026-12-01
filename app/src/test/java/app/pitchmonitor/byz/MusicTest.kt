@@ -96,6 +96,22 @@ class MusicTest {
         assertEquals(30, WesternScale.ALL.count { it.kind != ScaleKind.CHROMATIC })
     }
 
+    @Test fun tunerShowsSharpsBetweenScaleNotes() {
+        // C Major, semitone lines off: the tuner still knows every semitone, named with sharps.
+        val c = WesternGrid(WesternScale.byTitle("C Major")!!, 440, 0, 0, false, false, false,
+            Palette.DARK_SCALE, Palette.DARK_CHROMATIC)
+        assertEquals(listOf("C4", "C♯4", "D4", "D♯4", "E4", "F4", "F♯4", "G4", "G♯4", "A4", "A♯4", "B4", "C5"),
+            c.tunerLines(-900.0 - 1, 300.0 + 1).map { it.name })
+        // Solfège: between Fa and Sol is Fa♯.
+        val sol = WesternGrid(WesternScale.byTitle("C Major")!!, 440, 0, 1, false, false, false,
+            Palette.DARK_SCALE, Palette.DARK_CHROMATIC)
+        assertEquals("Fa♯4", sol.tunerLines(-300.0 - 1, -300.0 + 1).single().name)
+        // F Major keeps its own B♭ spelling; B, outside the scale, is a natural.
+        val f = WesternGrid(WesternScale.byTitle("F Major")!!, 440, 0, 0, false, false, false,
+            Palette.DARK_SCALE, Palette.DARK_CHROMATIC)
+        assertEquals(listOf("A4", "B♭4", "B4", "C5"), f.tunerLines(-1.0, 300.0 + 1).map { it.name })
+    }
+
     @Test fun westernGridLabels() {
         val g = WesternGrid(WesternScale.byTitle("C Major")!!, 440, 0, 0, false, true, false,
             Palette.DARK_SCALE, Palette.DARK_CHROMATIC)

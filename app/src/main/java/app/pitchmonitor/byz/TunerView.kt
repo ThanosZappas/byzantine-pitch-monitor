@@ -41,8 +41,9 @@ class TunerView(context: Context, attrs: AttributeSet? = null) : View(context, a
 
     private var text = 0
     private var muted = 0
-    private var good = 0
-    private var warn = 0
+    private var strong = 0
+    private var needleColor = 0
+    private var soft = 0
 
     private var shown: TunerReading? = null
     private var shownAt = 0L
@@ -51,8 +52,10 @@ class TunerView(context: Context, attrs: AttributeSet? = null) : View(context, a
     fun setPalette(p: Palette) {
         text = p.onSurface
         muted = p.muted
-        good = p.good
-        warn = p.warn
+        // The tuner follows the app colour: full strength when in tune, quieter when not.
+        strong = p.primaryText
+        needleColor = p.primary
+        soft = p.onSurfaceVariant
         tickPaint.color = Colors.alpha(p.muted, 0.6f)
         background = p.rounded(p.surfaceContainer, 22f, dp, stroke = p.line)
         invalidate()
@@ -84,12 +87,12 @@ class TunerView(context: Context, attrs: AttributeSet? = null) : View(context, a
         val x0 = padX + noteCol
         val x1 = w - padX
         val inTune = r != null && abs(r.deviation) <= tolerance()
-        val accent = if (inTune) good else warn
+        val accent = if (inTune) needleColor else Colors.alpha(needleColor, 0.6f)
 
         // Deviation and frequency.
         val rowY = h / 2 - 6 * dp
         if (r != null) {
-            devPaint.color = accent
+            devPaint.color = if (inTune) strong else soft
             canvas.drawText(deviationText(r.deviation), x0, rowY, devPaint)
             subPaint.color = muted
             canvas.drawText(detailText(r.cents), x1, rowY, subPaint)
@@ -103,7 +106,7 @@ class TunerView(context: Context, attrs: AttributeSet? = null) : View(context, a
         val mid = (x0 + x1) / 2
         val half = (x1 - x0) / 2
         val zone = (tolerance() / 50.0 * half).toFloat()
-        fill.color = Colors.alpha(if (r != null) accent else muted, 0.16f)
+        fill.color = Colors.alpha(if (r != null) needleColor else muted, if (inTune) 0.24f else 0.12f)
         rect.set(mid - zone, ny - 7 * dp, mid + zone, ny + 7 * dp)
         canvas.drawRoundRect(rect, 6 * dp, 6 * dp, fill)
         for (k in -5..5) {

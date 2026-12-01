@@ -166,6 +166,12 @@ Serif Display). Checked on the Xiaomi in dark and light, Greek and English, port
   joined buttons, chips with a tinted selected state, value pills, footer "v1.0.0 · Athanasios
   Zappas" with an Email link.
 
+## 1.0.2 (2026-12-01)
+
+- **Tuner note**: no octave number; sharps and flats are drawn by the app (upright, raised beside
+  the letters, as in printed music), since GFS Didot and Manrope have no ♯/♭ and the phone's
+  fallback looked slanted. Do and Do♯ are the same size.
+
 ## 1.0.1 (2026-12-01)
 
 - **App icon**: the lyre in navy on cool white; the dev build has the same icon with a DEV badge.

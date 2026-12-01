@@ -18,6 +18,9 @@ class TunerReading(val name: String, val cents: Double, val deviation: Double)
  * The tuner card above the graph: the nearest note in large letters (GFS Didot), the deviation
  * (in moria for Byzantine modes, in cents for European scales), the frequency and a needle.
  */
+/** A note name: letters, an optional sharp or flat, an optional octave number (dropped in the tuner). */
+private val NOTE = Regex("^(.*?)([♯♭]?)(-?\\d+)?$")
+
 class TunerView(context: Context, attrs: AttributeSet? = null) : View(context, attrs) {
     private val dp = resources.displayMetrics.density
     private val sp = resources.displayMetrics.scaledDensity
@@ -76,13 +79,25 @@ class TunerView(context: Context, attrs: AttributeSet? = null) : View(context, a
         val padX = 16 * dp
         val noteCol = 108 * dp
 
-        // The note, shrunk to fit its column (e.g. ΒΟΥ, F♯).
-        val note = r?.name ?: shown?.name ?: "—"
+        // The note without its octave number; a sharp or flat is drawn by hand (GFS Didot has
+        // neither sign), upright and raised beside the letters, so Do and Do♯ are the same size.
+        val m = NOTE.matchEntire(r?.name ?: shown?.name ?: "—")
+        val letters = m?.groupValues?.get(1)?.ifEmpty { null } ?: (r?.name ?: shown?.name ?: "—")
+        val sign = m?.groupValues?.get(2).orEmpty()
         notePaint.textSize = 46f * sp
-        while (notePaint.measureText(note) > noteCol - 14 * dp && notePaint.textSize > 24 * sp) notePaint.textSize -= sp
-        notePaint.color = if (r != null) text else Colors.alpha(muted, 0.55f)
-        val nfm = notePaint.fontMetrics
-        canvas.drawText(note, padX, h / 2 - (nfm.ascent + nfm.descent) / 2, notePaint)
+        fun signW() = if (sign.isEmpty()) 0f else notePaint.textSize * 0.42f
+        while (notePaint.measureText(letters) + signW() > noteCol - 14 * dp && notePaint.textSize > 24 * sp) notePaint.textSize -= sp
+        val color = if (r != null) text else Colors.alpha(muted, 0.55f)
+        notePaint.color = color
+        notePaint.getTextBounds("H", 0, 1, capBounds)
+        val cap = capBounds.height().toFloat()
+        val baseline = h / 2 + cap / 2
+        canvas.drawText(letters, padX, baseline, notePaint)
+        if (sign.isNotEmpty()) {
+            val sx = padX + notePaint.measureText(letters) + notePaint.textSize * 0.07f
+            val sh = notePaint.textSize * 0.56f
+            drawSign(canvas, sign == "♯", sx, baseline - cap - notePaint.textSize * 0.02f, sh, color)
+        }
 
         val x0 = padX + noteCol
         val x1 = w - padX
@@ -126,6 +141,36 @@ class TunerView(context: Context, attrs: AttributeSet? = null) : View(context, a
             canvas.drawRoundRect(rect, 1.5f * dp, 1.5f * dp, fill)
         }
         postInvalidateOnAnimation()
+    }
+
+    private val capBounds = android.graphics.Rect()
+    private val signPath = android.graphics.Path()
+
+    /** An upright sharp (two stems, two rising bars) or flat, [h] tall, top-left at ([x], [y]). */
+    private fun drawSign(canvas: Canvas, sharp: Boolean, x: Float, y: Float, h: Float, color: Int) {
+        val u = h / 100f
+        fill.color = color
+        if (sharp) {
+            rect.set(x + 17 * u, y + 4 * u, x + 24 * u, y + 96 * u); canvas.drawRoundRect(rect, 2 * u, 2 * u, fill)
+            rect.set(x + 38 * u, y, x + 45 * u, y + 92 * u); canvas.drawRoundRect(rect, 2 * u, 2 * u, fill)
+            for (top in floatArrayOf(36f, 66f)) {
+                signPath.reset()
+                signPath.moveTo(x + 4 * u, y + top * u); signPath.lineTo(x + 58 * u, y + (top - 12) * u)
+                signPath.lineTo(x + 58 * u, y + (top + 2) * u); signPath.lineTo(x + 4 * u, y + (top + 14) * u); signPath.close()
+                canvas.drawPath(signPath, fill)
+            }
+        } else {
+            rect.set(x + 10 * u, y, x + 17 * u, y + 100 * u); canvas.drawRoundRect(rect, 2 * u, 2 * u, fill)
+            signPath.reset()
+            signPath.moveTo(x + 17 * u, y + 62 * u)
+            signPath.cubicTo(x + 34 * u, y + 46 * u, x + 58 * u, y + 50 * u, x + 50 * u, y + 70 * u)
+            signPath.cubicTo(x + 44 * u, y + 84 * u, x + 28 * u, y + 94 * u, x + 17 * u, y + 100 * u)
+            signPath.lineTo(x + 17 * u, y + 90 * u)
+            signPath.cubicTo(x + 30 * u, y + 82 * u, x + 44 * u, y + 70 * u, x + 38 * u, y + 63 * u)
+            signPath.cubicTo(x + 33 * u, y + 57 * u, x + 24 * u, y + 64 * u, x + 17 * u, y + 72 * u)
+            signPath.close()
+            canvas.drawPath(signPath, fill)
+        }
     }
 
     /** In tune within one morio (Byzantine) or 10 cents (European). */

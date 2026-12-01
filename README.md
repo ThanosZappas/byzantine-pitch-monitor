@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/icon.png" alt="Byzantine Pitch Monitor icon" width="128" height="128">
+<img src="docs/icon-1.0.2.png" alt="Byzantine Pitch Monitor icon" width="128" height="128">
 
 # Byzantine Pitch Monitor
 
@@ -20,14 +20,14 @@ Sing or play, and your voice is drawn over the lines of the chosen ήχος
 
 <table>
   <tr>
-    <td align="center"><img src="docs/screenshots/first-mode.png" alt="First Mode with the tuner card, the pitch line over the moria lines and the base dock" width="200"><br><sub>First Mode, heirmologic</sub></td>
-    <td align="center"><img src="docs/screenshots/scale-picker.png" alt="Scale picker with genre tabs and each mode's genus" width="200"><br><sub>Scales by genre</sub></td>
-    <td align="center"><img src="docs/screenshots/plagal-second.png" alt="Plagal Second Mode in hard chromatic" width="200"><br><sub>Plagal Second, hard chromatic</sub></td>
+    <td align="center"><img src="docs/screenshots/1.0.2/first-mode.png" alt="First Mode with the tuner card, the pitch line over the moria lines and the base dock" width="200"><br><sub>First Mode, heirmologic</sub></td>
+    <td align="center"><img src="docs/screenshots/1.0.2/scale-picker.png" alt="Scale picker with genre tabs and each mode's genus" width="200"><br><sub>Scales by genre</sub></td>
+    <td align="center"><img src="docs/screenshots/1.0.2/plagal-second.png" alt="Plagal Second Mode in hard chromatic" width="200"><br><sub>Plagal Second, hard chromatic</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/screenshots/c-major-light.png" alt="C Major in the light theme, the tuner showing D sharp" width="200"><br><sub>C Major, light theme</sub></td>
-    <td align="center"><img src="docs/screenshots/settings.png" alt="Settings with tuner and tempo cards" width="200"><br><sub>Settings</sub></td>
-    <td align="center"><img src="docs/screenshots/appearance.png" alt="Appearance with themes and app colours" width="200"><br><sub>Themes and app colour</sub></td>
+    <td align="center"><img src="docs/screenshots/1.0.2/c-major-light.png" alt="C Major in the light theme, the tuner showing D sharp" width="200"><br><sub>C Major, light theme</sub></td>
+    <td align="center"><img src="docs/screenshots/1.0.2/settings.png" alt="Settings with tuner and tempo cards" width="200"><br><sub>Settings</sub></td>
+    <td align="center"><img src="docs/screenshots/1.0.2/appearance.png" alt="Appearance with themes and app colours" width="200"><br><sub>Themes and app colour</sub></td>
   </tr>
 </table>
 

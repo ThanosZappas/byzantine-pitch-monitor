@@ -11,7 +11,7 @@ Sing or play, and your voice is drawn over the lines of the chosen ήχος
 
 ![Android 10+](https://img.shields.io/badge/Android-10%2B-3DDC84?logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-7F52FF?logo=kotlin&logoColor=white)
-![Version 1.0.0](https://img.shields.io/badge/version-1.0.0-B8860B)
+![Version 1.0.2](https://img.shields.io/badge/version-1.0.2-0B6FD8)
 ![No ads](https://img.shields.io/badge/ads-none-555555)
 
 [Features](#features) · [Build](#build) · [Project layout](#project-layout) · [Debug options](#debug-launch-options) · [Credits](#credits)
@@ -20,9 +20,13 @@ Sing or play, and your voice is drawn over the lines of the chosen ήχος
 
 <table>
   <tr>
-    <td align="center"><img src="docs/screenshots/first-mode.png" alt="First Mode (Ήχος Α') with the pitch line over the moria lines" width="200"><br><sub>First Mode, heirmologic</sub></td>
-    <td align="center"><img src="docs/screenshots/plagal-second.png" alt="Plagal Second Mode (Ήχος Πλ.Β') in hard chromatic" width="200"><br><sub>Plagal Second, hard chromatic</sub></td>
-    <td align="center"><img src="docs/screenshots/settings.png" alt="Settings with presets, detection and view cards" width="200"><br><sub>Settings and presets</sub></td>
+    <td align="center"><img src="docs/screenshots/first-mode.png" alt="First Mode with the tuner card, the pitch line over the moria lines and the base dock" width="200"><br><sub>First Mode, heirmologic</sub></td>
+    <td align="center"><img src="docs/screenshots/scale-picker.png" alt="Scale picker with genre tabs and each mode's genus" width="200"><br><sub>Scales by genre</sub></td>
+    <td align="center"><img src="docs/screenshots/plagal-second.png" alt="Plagal Second Mode in hard chromatic" width="200"><br><sub>Plagal Second, hard chromatic</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/c-major-light.png" alt="C Major in the light theme, the tuner showing D sharp" width="200"><br><sub>C Major, light theme</sub></td>
+    <td align="center"><img src="docs/screenshots/settings.png" alt="Settings with tuner and tempo cards" width="200"><br><sub>Settings</sub></td>
     <td align="center"><img src="docs/screenshots/appearance.png" alt="Appearance with themes and app colours" width="200"><br><sub>Themes and app colour</sub></td>
   </tr>
 </table>
@@ -43,15 +47,17 @@ Sing or play, and your voice is drawn over the lines of the chosen ήχος
 
 **European scales**
 - Major/minor scales and Chromatic, note names (C D E… or Do Re Mi…), octave numbers.
+- The tuner snaps to every semitone: between two scale notes it shows the lower one with a sharp (F♯ between F and G).
 - Transposing instruments (B♭, E♭, F), transpose slider, A4 calibration 415–465 Hz.
 
 **Monitoring**
-- Live pitch line with a tuner: nearest note, ±110-cent ruler, frequency in Hz.
+- Live pitch line in the app colour, with a tuner card: nearest note in large letters, deviation in moria (or cents), a needle with an in-tune zone, frequency in Hz.
 - Auto scroll, pinch zoom, **HOLD** to freeze and scroll back.
 - Record, play back, import any audio file, and send or rename recordings.
 
 **Make it yours**
-- Themes: System, Dark, Black (AMOLED), Light, Parchment. Every colour pair meets WCAG AA contrast.
+- Themes: System, Dark (midnight blue), Black (AMOLED), Light, Parchment. Every colour pair meets WCAG AA contrast.
+- GFS Didot for mode names and titles, Manrope for everything else.
 - App colour, graph colour schemes and a colour picker for every line.
 - Settings presets: save and load whole setups by name.
 - English or Greek, independent of the phone's language.
